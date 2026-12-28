@@ -9,8 +9,9 @@
 | electron-builder | 26.18.0 |
 | electron-updater | 6.8.11 |
 | js-yaml | 4.3.3 |
-| Update feed (NSIS) | `https://github.com/aboli/NetPulse/releases/latest/download` |
-| Releases page | `https://github.com/aboli/NetPulse/releases` |
+| Repository | `https://github.com/Abolfazl450/NetPulse` |
+| Update feed (NSIS) | `https://github.com/Abolfazl450/NetPulse/releases/latest/download` |
+| Releases page | `https://github.com/Abolfazl450/NetPulse/releases` |
 | Manifest signature | Ed25519 over `latest.yml` bytes after the first line |
 | Manifest signature header | `# netpulse-ed25519-signature: <base64>` |
 | Public key SHA-256 (SPKI DER) | `e382fbd02aba1299c71f0f87c6f4f013d1d60189543b238658d72f03b37791cc` |

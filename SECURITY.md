@@ -24,7 +24,7 @@ NetPulse uses `electron-updater` 6.8.11 with the generic provider on Windows. Be
 
 2. **Manifest consistency.** After the signed manifest passes, `electron-updater` reads `latest.yml`. The app requires the version, installer name, SHA-512 and size returned by `electron-updater` to match the signed manifest. If they differ, the update is rejected. This protects against a server or network swap between the two reads.
 
-3. **HTTPS only.** In the packaged NSIS build the feed URL is fixed to `https://github.com/aboli/NetPulse/releases/latest/download`. The app refuses a packaged feed URL that is not HTTPS on `github.com/aboli/NetPulse/releases/...`.
+3. **HTTPS only.** In the packaged NSIS build the feed URL is fixed to `https://github.com/Abolfazl450/NetPulse/releases/latest/download`. The app refuses a packaged feed URL that is not HTTPS on `github.com/Abolfazl450/NetPulse/releases/...`.
 
 4. **SHA-512 verification.** `electron-updater` checks the SHA-512 while downloading. NetPulse checks the SHA-512 of the downloaded file again before it shows the install confirmation and again right before it starts the installer.
 

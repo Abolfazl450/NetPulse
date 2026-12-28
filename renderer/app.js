@@ -1882,7 +1882,7 @@ function showUpdateResult(result, options = {}) {
     link.textContent = t('update.viewRelease');
     link.hidden = false;
     link.onclick = () => {
-      if (api && api.openExternal) api.openExternal(result.releasesUrl || 'https://github.com/aboli/NetPulse/releases');
+      if (api && api.openExternal) api.openExternal(result.releasesUrl || 'https://github.com/Abolfazl450/NetPulse/releases');
     };
   } else if (result && result.ok && result.hasUpdate && result.mode === 'nsis') {
     if (link) link.hidden = true;
@@ -1943,7 +1943,7 @@ if (el.updateInstallBtn) {
 if (el.updateViewBtn) {
   el.updateViewBtn.addEventListener('click', () => {
     if (!api || !api.openExternal) return;
-    const url = (updateViewState && updateViewState.releasesUrl) || 'https://github.com/aboli/NetPulse/releases';
+    const url = (updateViewState && updateViewState.releasesUrl) || 'https://github.com/Abolfazl450/NetPulse/releases';
     api.openExternal(url).catch(() => {});
   });
 }

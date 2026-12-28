@@ -371,7 +371,7 @@ function isAllowedExternalUrl(raw) {
     if (parsed.username || parsed.password || parsed.port) return false;
     if (parsed.hostname.toLowerCase() !== 'github.com') return false;
     const pathname = parsed.pathname.replace(/\/+/g, '/');
-    return /^\/aboli\/NetPulse(\/|$)/i.test(pathname);
+    return /^\/Abolfazl450\/NetPulse(\/|$)/i.test(pathname);
   } catch (err) {
     return false;
   }
@@ -3626,7 +3626,7 @@ async function fetchSignedManifestNsis() {
   }
   if (app.isPackaged) {
     if (base.protocol !== 'https:' || base.hostname.toLowerCase() !== 'github.com') throw new Error('manifest-invalid');
-    if (!/^\/aboli\/NetPulse\/releases\//i.test(base.pathname)) throw new Error('manifest-invalid');
+    if (!/^\/Abolfazl450\/NetPulse\/releases\//i.test(base.pathname)) throw new Error('manifest-invalid');
   }
   const manifestUrl = new URL('latest.yml', base);
   manifestUrl.searchParams.set('noCache', String(Date.now()));

@@ -49,7 +49,7 @@ dist/
    - `NetPulse-Setup-<version>.exe.blockmap`
    - در صورت تمایل فایل Portable یا ZIP آن
 2. Release را منتشر کنید (Draft یا Pre-release نباشد) تا آدرس زیر به آن اشاره کند:
-   `https://github.com/aboli/NetPulse/releases/latest/download/latest.yml`
+   `https://github.com/Abolfazl450/NetPulse/releases/latest/download/latest.yml`
 3. `latest.yml` را دستی ویرایش نکنید؛ هر تغییری امضای Ed25519 را باطل می‌کند و برنامه به‌روزرسانی را رد می‌کند.
 4. فایل‌های نسخه‌های قبلی را با فایل‌های جدید ترکیب نکنید. `latest.yml` و `.blockmap` باید مربوط به همان Installer باشند.
 5. پس از انتشار، با یک مرورگر یا `curl` بررسی کنید که `latest.yml` در دسترس است و خط امضا و SHA-512 دارد.
@@ -96,7 +96,7 @@ dist/
    - `NetPulse-Setup-<version>.exe.blockmap`
    - optionally the portable file or its ZIP
 2. Publish the release (not Draft, not Pre-release) so that this URL resolves to it:
-   `https://github.com/aboli/NetPulse/releases/latest/download/latest.yml`
+   `https://github.com/Abolfazl450/NetPulse/releases/latest/download/latest.yml`
 3. Do not edit `latest.yml` by hand; any change breaks the Ed25519 signature and the app rejects the update.
 4. Do not mix files from older versions. `latest.yml` and the `.blockmap` must belong to the same installer.
 5. After publishing, check that `latest.yml` is reachable and contains the signature line and SHA-512.

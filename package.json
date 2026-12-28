@@ -4,12 +4,15 @@
   "version": "1.0.0",
   "private": true,
   "description": "Live per-app internet usage monitor for Windows",
-  "author": "aboli",
+  "author": "Abolfazl450",
   "license": "MIT",
-  "homepage": "https://github.com/aboli/NetPulse",
+  "homepage": "https://github.com/Abolfazl450/NetPulse",
   "repository": {
     "type": "git",
-    "url": "https://github.com/aboli/NetPulse.git"
+    "url": "https://github.com/Abolfazl450/NetPulse.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Abolfazl450/NetPulse/issues"
   },
   "main": "main.js",
   "scripts": {
@@ -47,7 +50,7 @@
     "publish": [
       {
         "provider": "generic",
-        "url": "https://github.com/aboli/NetPulse/releases/latest/download"
+        "url": "https://github.com/Abolfazl450/NetPulse/releases/latest/download"
       }
     ],
     "releaseInfo": {

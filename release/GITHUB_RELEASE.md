@@ -14,8 +14,8 @@ Tag: `v1.0.0` · Title: `NetPulse 1.0.0` · Release type: public release (not dr
 
 | فایل | حجم (بایت) | SHA-256 |
 | --- | --- | --- |
-| `NetPulse-Setup-1.0.0.exe` | 135,241,153 | `0fc4f5fc4fe4b0d4606014171791d0b431cf4b238c6937c6d901d23de49b5203` |
-| `NetPulse-1.0.0-portable.exe` | 121,638,055 | `fb12796dacfe06c0c3e20fe2d1b578be3c18d2baf90cb38e1ba68b66aae30775` |
+| `NetPulse-Setup-1.0.0.exe` | 135,241,043 | `2dda4c54adab233771cfc74444d50eff5dbd5ee573473e97e962831c792b09a7` |
+| `NetPulse-1.0.0-portable.exe` | 121,641,157 | `8a2a8def79147af5872bc929e978b5270971bdd570b07bb16f9974b6070e29a2` |
 | `latest.yml` | — | Manifest امضاشده با Ed25519 برای آپدیت NSIS |
 | `NetPulse-Setup-1.0.0.exe.blockmap` | — | مربوط به همین نصب‌کننده |
 
@@ -51,8 +51,8 @@ Windows desktop app for live per-app internet usage monitoring and cut/reconnect
 
 | File | Size (bytes) | SHA-256 |
 | --- | --- | --- |
-| `NetPulse-Setup-1.0.0.exe` | 135,241,153 | `0fc4f5fc4fe4b0d4606014171791d0b431cf4b238c6937c6d901d23de49b5203` |
-| `NetPulse-1.0.0-portable.exe` | 121,638,055 | `fb12796dacfe06c0c3e20fe2d1b578be3c18d2baf90cb38e1ba68b66aae30775` |
+| `NetPulse-Setup-1.0.0.exe` | 135,241,043 | `2dda4c54adab233771cfc74444d50eff5dbd5ee573473e97e962831c792b09a7` |
+| `NetPulse-1.0.0-portable.exe` | 121,641,157 | `8a2a8def79147af5872bc929e978b5270971bdd570b07bb16f9974b6070e29a2` |
 | `latest.yml` | — | Ed25519-signed update manifest for the NSIS build |
 | `NetPulse-Setup-1.0.0.exe.blockmap` | — | Blockmap for this installer |
 

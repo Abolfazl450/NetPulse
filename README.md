@@ -16,7 +16,7 @@ NetPulse is a Windows desktop app that shows live per-app internet usage and can
 
 ## Download
 
-Get the files from [GitHub Releases](https://github.com/aboli/NetPulse/releases):
+Get the files from [GitHub Releases](https://github.com/Abolfazl450/NetPulse/releases):
 
 - `NetPulse-Setup-1.0.0.exe` - installer (NSIS, per-user).
 - `NetPulse-1.0.0-portable.exe` - portable, no installation.
@@ -104,6 +104,12 @@ Tests use temporary folders and a local server. They do not change the real user
 - The downloaded installer SHA-512 is verified before install.
 - Updates use HTTPS and the official GitHub Releases feed of this project.
 - See [SECURITY.md](SECURITY.md) for key handling and reporting a vulnerability.
+
+## Links
+
+- Repository: https://github.com/Abolfazl450/NetPulse
+- Issues: https://github.com/Abolfazl450/NetPulse/issues
+- Releases: https://github.com/Abolfazl450/NetPulse/releases
 
 ## License
 

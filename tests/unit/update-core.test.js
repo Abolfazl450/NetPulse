@@ -259,11 +259,13 @@ async function main() {
   });
 
   await test('only official GitHub release page URLs are allowed', () => {
-    assert.strictEqual(core.isSafeGithubReleasePage('https://github.com/aboli/NetPulse/releases'), true);
-    assert.strictEqual(core.isSafeGithubReleasePage('https://github.com/aboli/NetPulse/releases/tag/v1.0.0'), true);
-    assert.strictEqual(core.isSafeGithubReleasePage('http://github.com/aboli/NetPulse/releases'), false);
+    assert.strictEqual(core.isSafeGithubReleasePage('https://github.com/Abolfazl450/NetPulse/releases'), true);
+    assert.strictEqual(core.isSafeGithubReleasePage('https://github.com/Abolfazl450/NetPulse/releases/tag/v1.0.0'), true);
+    assert.strictEqual(core.isSafeGithubReleasePage('http://github.com/Abolfazl450/NetPulse/releases'), false);
     assert.strictEqual(core.isSafeGithubReleasePage('https://github.com/other/NetPulse/releases'), false);
-    assert.strictEqual(core.isSafeGithubReleasePage('https://github.com/aboli/NetPulse/../../evil'), false);
+    /* another owner (including the old project path) must be rejected */
+  assert.strictEqual(core.isSafeGithubReleasePage('https://github.com/aboli/NetPulse/releases'), false);
+    assert.strictEqual(core.isSafeGithubReleasePage('https://github.com/Abolfazl450/NetPulse/../../evil'), false);
     assert.strictEqual(core.isSafeGithubReleasePage('javascript:alert(1)'), false);
   });
 

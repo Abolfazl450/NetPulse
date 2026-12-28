@@ -30,7 +30,7 @@
 - [ ] `latest.yml` content is exactly the signed file from `dist/setup/`.
 - [ ] Release description is prepared from `release/GITHUB_RELEASE.md` and includes SHA-256 hashes and the unsigned-build warning.
 - [ ] Large files are Release Assets only, not committed to the source repository.
-- [ ] After publishing, check that `https://github.com/aboli/NetPulse/releases/latest/download/latest.yml` returns the signed manifest.
+- [ ] After publishing, check that `https://github.com/Abolfazl450/NetPulse/releases/latest/download/latest.yml` returns the signed manifest.
 
 ## Manual checks (not automated)
 

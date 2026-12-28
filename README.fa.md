@@ -16,7 +16,7 @@
 
 ## دانلود
 
-فایل‌ها را از [GitHub Releases](https://github.com/aboli/NetPulse/releases) دریافت کنید:
+فایل‌ها را از [GitHub Releases](https://github.com/Abolfazl450/NetPulse/releases) دریافت کنید:
 
 - `NetPulse-Setup-1.0.0.exe` - نصب‌کننده (NSIS، برای کاربر جاری).
 - `NetPulse-1.0.0-portable.exe` - نسخهٔ Portable بدون نصب.
@@ -104,6 +104,12 @@ npm test
 - SHA-512 فایل نصب‌کنندهٔ دانلودشده پیش از نصب بررسی می‌شود.
 - به‌روزرسانی از HTTPS و آدرس رسمی GitHub Releases همین پروژه استفاده می‌کند.
 - راهنمای نگهداری کلید و گزارش آسیب‌پذیری: [SECURITY.md](SECURITY.md).
+
+## پیوندها
+
+- مخزن: https://github.com/Abolfazl450/NetPulse
+- گزارش مشکل: https://github.com/Abolfazl450/NetPulse/issues
+- انتشارها: https://github.com/Abolfazl450/NetPulse/releases
 
 ## مجوز
 

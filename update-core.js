@@ -10,9 +10,9 @@ const crypto = require('crypto');
 const fs = require('fs');
 const yaml = require('js-yaml');
 
-const UPDATE_RELEASES_PAGE = 'https://github.com/aboli/NetPulse/releases';
-const UPDATE_API_URL = 'https://api.github.com/repos/aboli/NetPulse/releases/latest';
-const UPDATE_FEED_URL = 'https://github.com/aboli/NetPulse/releases/latest/download';
+const UPDATE_RELEASES_PAGE = 'https://github.com/Abolfazl450/NetPulse/releases';
+const UPDATE_API_URL = 'https://api.github.com/repos/Abolfazl450/NetPulse/releases/latest';
+const UPDATE_FEED_URL = 'https://github.com/Abolfazl450/NetPulse/releases/latest/download';
 const UPDATE_SIGNATURE_PREFIX = '# netpulse-ed25519-signature: ';
 const UPDATE_MANIFEST_PUBLIC_KEY =
   '-----BEGIN PUBLIC KEY-----\n' +
@@ -279,7 +279,7 @@ function isSafeGithubReleasePage(url) {
     if (parsed.protocol !== 'https:') return false;
     if (parsed.username || parsed.password || parsed.port) return false;
     if (parsed.hostname.toLowerCase() !== 'github.com') return false;
-    return /^\/aboli\/NetPulse(\/|$)/i.test(parsed.pathname.replace(/\/+/g, '/'));
+    return /^\/Abolfazl450\/NetPulse(\/|$)/i.test(parsed.pathname.replace(/\/+/g, '/'));
   } catch (err) {
     return false;
   }

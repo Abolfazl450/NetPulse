@@ -1,20 +1,20 @@
 {
   "version": "1.0.0",
-  "generatedAt": "2026-12-28T22:19:33.080Z",
+  "generatedAt": "2026-12-28T23:07:27.423Z",
   "signingKeySource": "secrets/update-signing-key.pem",
-  "manifestSignature": "EHibjWkhaA766gkBWKpWDOXOcPTH4qH1aHwlP/HgB8iLYzMjSjKePQe70ErUnICHFX+Fgclkpxgzb5cfR071AA==",
-  "sha512Base64": "QOVqSJsI+0TN/lhKoe7Kgzle9VF4ov/6uv0sHIAuUV0NUfG45bKlcTWdydDnIgKqmTaf10UIbD5X2/LUpoPCtw==",
+  "manifestSignature": "Szaw7fz2LJQZYqeP7pmEgaZyjA3J/1x82/YJX+xr27sH4f9SRoRTbRv3D5E4CTUJbqoYBYQ/ZT14TJ2C/MASDw==",
+  "sha512Base64": "GHRSLOGPOu68HiCd2hViQxoT8txXPuUmaoO5X45uWugo/TMG/Z3tVC475Gkk1Y57KAGUQrWggwOQxM7TuBBRHA==",
   "setupName": "NetPulse-Setup-1.0.0.exe",
   "portableName": "NetPulse-1.0.0-portable.exe",
-  "portableSize": 121638055,
-  "portableSha256": "fb12796dacfe06c0c3e20fe2d1b578be3c18d2baf90cb38e1ba68b66aae30775",
+  "portableSize": 121641157,
+  "portableSha256": "8a2a8def79147af5872bc929e978b5270971bdd570b07bb16f9974b6070e29a2",
   "portableSignature": {
     "status": "NotSigned",
     "statusMessage": "The file E:\\app\\dist\\portable\\NetPulse-1.0.0-portable.exe is not digitally signed. You cannot run this script on the current system. For more information about running scripts and setting execution policy, see about_Execution_Policies at https:/go.microsoft.com/fwlink/?LinkID=135170",
     "signer": ""
   },
-  "setupSize": 135241153,
-  "setupSha256": "0fc4f5fc4fe4b0d4606014171791d0b431cf4b238c6937c6d901d23de49b5203",
+  "setupSize": 135241043,
+  "setupSha256": "2dda4c54adab233771cfc74444d50eff5dbd5ee573473e97e962831c792b09a7",
   "setupSignature": {
     "status": "NotSigned",
     "statusMessage": "The file E:\\app\\dist\\setup\\NetPulse-Setup-1.0.0.exe is not digitally signed. You cannot run this script on the current system. For more information about running scripts and setting execution policy, see about_Execution_Policies at https:/go.microsoft.com/fwlink/?LinkID=135170",

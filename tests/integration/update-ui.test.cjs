@@ -238,7 +238,7 @@ async function setEnglish(app) {
 async function testPortable() {
   const api = {
     tag_name: 'v1.0.1',
-    html_url: 'https://github.com/aboli/NetPulse/releases/tag/v1.0.1',
+    html_url: 'https://github.com/Abolfazl450/NetPulse/releases/tag/v1.0.1',
     body: 'Changes in 1.0.1\n- Fixed a bug'
   };
   const requests = [];
