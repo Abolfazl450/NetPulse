@@ -1,0 +1,29 @@
+# dependencies and local tools
+node_modules/
+.venv/
+.freebuff/
+.cloud-attachments/
+NetPulse.exe
+
+# build output and staging
+dist/
+build/python/
+build/*.log
+.release-stage/
+.dir-stage/
+.dir-stage2/
+*.blockmap
+builder-debug.yml
+
+# secrets and local backups
+secrets/
+backups_before_*/
+*.log
+
+# python cache
+__pycache__/
+*.pyc
+
+# test output
+tests/tmp/
+tests/reports/*.tmp

@@ -1,0 +1,2 @@
+fb12796dacfe06c0c3e20fe2d1b578be3c18d2baf90cb38e1ba68b66aae30775  dist/portable/NetPulse-1.0.0-portable.exe
+0fc4f5fc4fe4b0d4606014171791d0b431cf4b238c6937c6d901d23de49b5203  dist/setup/NetPulse-Setup-1.0.0.exe

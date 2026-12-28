@@ -1,0 +1,47 @@
+--- tests/unit/update-core.test.js (exit 0) ---
+PASS embedded public key is a valid Ed25519 SPKI key
+PASS publicKeyFromPrivate returns matching public key
+PASS valid signed manifest verifies and parses
+PASS strings and Buffer input both verify
+PASS unsigned manifest is rejected as manifest-unsigned
+PASS manifest with signature marker but no signature is rejected
+PASS tampered manifest body fails signature
+PASS manifest signed by another key fails
+PASS malformed public key fails closed
+PASS invalid SHA-512 format is rejected
+PASS path traversal installer name is rejected
+PASS installer name of another product is rejected
+PASS misleading version file name is rejected
+PASS invalid version is rejected
+PASS files array mismatch is rejected
+PASS extra files entries are rejected
+PASS oversized manifest is rejected
+PASS updateInfoMatchesManifest accepts matching info and rejects changes
+PASS verifyFileSha512 validates content, mismatch and missing file
+PASS compareVersions works on normal versions
+PASS release notes are limited and normalized
+PASS only official GitHub release page URLs are allowed
+PASS signing functions reject non-Ed25519 keys
+
+23 passed, 0 failed
+--- tests/integration/update-ui.test.cjs (exit 0) ---
+PASS Portable: background notice, language, Later, manual check, no download
+PASS NSIS: tampered Ed25519 manifest is rejected before download
+PASS NSIS: download progress, cancel, retry, SHA-512 verified, install confirmation shown
+PASS NSIS: signed manifest swapped between checks is rejected
+
+4 passed, 0 failed
+--- tests/integration/verify-release.test.js (exit 0) ---
+PASS dist contains only portable/ and setup/
+PASS dist/portable contains only the portable exe and README.txt
+PASS dist/setup contains only installer, latest.yml, blockmap and README.txt
+PASS no test, source, log or temporary files in dist
+PASS latest.yml Ed25519 signature verifies with the public key in the app
+PASS latest.yml SHA-512 matches the installer and is a valid base64 SHA-512
+PASS README.txt hashes match the executables
+PASS release/BUILD_INFO.json matches dist and records signature status
+PASS release/ contains no executables and no private key material
+PASS secrets are ignored and excluded from the app package
+PASS source and release files contain no obvious secrets
+
+11 passed, 0 failed

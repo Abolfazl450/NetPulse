@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'; connect-src 'none'"
+    />
+    <title>NetPulse</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="glow glow-a"></div>
+    <div class="glow glow-b"></div>
+
+    <div class="boot" id="boot">
+      <div class="boot-box">
+        <div class="logo boot-logo">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3.5 9.2a12.5 12.5 0 0 1 17 0" />
+            <path d="M6.6 12.7a8.2 8.2 0 0 1 10.8 0" />
+            <path d="M9.7 16.1a4 4 0 0 1 4.6 0" />
+            <circle cx="12" cy="19.3" r="1.4" fill="currentColor" stroke="none" />
+          </svg>
+        </div>
+        <b data-i18n="brand.name">نت پلاس</b>
+        <span data-i18n="boot.loading">در حال آماده‌سازی…</span>
+        <i class="boot-bar"></i>
+      </div>
+    </div>
+
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3.5 9.2a12.5 12.5 0 0 1 17 0" />
+            <path d="M6.6 12.7a8.2 8.2 0 0 1 10.8 0" />
+            <path d="M9.7 16.1a4 4 0 0 1 4.6 0" />
+            <circle cx="12" cy="19.3" r="1.4" fill="currentColor" stroke="none" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 data-i18n="brand.name">نت پلاس</h1>
+          <p>NetPulse</p>
+        </div>
+      </div>
+
+      <nav class="tabs">
+        <button class="tab is-active" data-tab="live" data-i18n="tab.live">زنده</button>
+        <button class="tab" data-tab="history" data-i18n="tab.history">تاریخچه</button>
+        <button class="tab" data-tab="stats" data-i18n="tab.settings">تنظیمات</button>
+      </nav>
+
+      <div class="quick">
+        <div class="quick-card">
+          <span class="q-label" id="quickLabel" data-i18n="quick.speed">سرعت کل</span>
+          <b class="q-value" id="totalRate">۰</b>
+          <span class="q-split">
+            <span class="down">↓ <b id="rateIn">۰</b></span>
+            <span class="up">↑ <b id="rateOut">۰</b></span>
+          </span>
+        </div>
+        <div class="quick-card">
+          <span class="q-label" data-i18n="quick.activeApps">برنامه‌های فعال</span>
+          <b class="q-value" id="activeCount">۰</b>
+          <span class="q-split"><span data-i18n="quick.openConn">اتصال باز</span></span>
+        </div>
+      </div>
+
+      <div class="status" id="status">
+        <span class="dot"></span>
+        <span id="statusText" data-i18n="status.connecting">در حال اتصال…</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="view is-active" id="view-live">
+        <div class="cards">
+          <article class="card hero">
+            <div class="card-head">
+              <span class="card-label" data-i18n="live.todayUsage">مصرف امروز</span>
+              <span class="conn-chip" id="connType" title="نوع اتصال" data-i18n-title="live.connType">—</span>
+            </div>
+            <div class="hero-value">
+              <span id="todayTotal">۰</span>
+            </div>
+            <div class="hero-split">
+              <span class="down">↓ <span data-i18n="live.download">دریافت</span> <b id="todayIn">۰</b></span>
+              <span class="up">↑ <span data-i18n="live.upload">ارسال</span> <b id="todayOut">۰</b></span>
+            </div>
+          </article>
+
+          <article class="card chart-card">
+            <div class="card-head">
+              <span class="card-label" data-i18n="live.pingLive">پینگ زنده</span>
+              <button class="host-chip" id="pingHostBtn" type="button" title="تغییر سرور پینگ" data-i18n-title="live.changePingServer">
+                <i class="host-dot"></i>
+                <b id="pingHostLabel">1.1.1.1</b>
+                <span class="host-caret">▾</span>
+              </button>
+            </div>
+            <div class="ping-chart" id="pingChart"></div>
+            <div class="chart-foot">
+              <span class="mini-stats">
+                <span class="ms"><i class="sw sw-ping"></i><b data-i18n="live.ping">پینگ</b><em id="statPing">—</em></span>
+                <span class="ms"><i class="sw sw-jitter"></i><b data-i18n="live.jitter">جیتر</b><em id="statJitter">—</em></span>
+                <span class="ms"><i class="sw sw-loss"></i><b data-i18n="live.loss">لاس</b><em id="statLoss">—</em></span>
+                <span class="ms"><em id="statQuality" class="q-none">—</em><span class="bars" id="statBars"></span></span>
+              </span>
+            </div>
+          </article>
+
+          <article class="card top-card">
+            <span class="card-label" data-i18n="live.topUsage">بیشترین مصرف تا الان</span>
+            <div class="top-list" id="topList"></div>
+            <div class="sub" id="topEmpty" data-i18n="live.noTraffic">بدون ترافیک</div>
+          </article>
+        </div>
+
+        <div class="live-tools">
+          <label class="search-box">
+            <span data-i18n="live.search">جست‌وجو</span>
+            <input id="appSearch" type="search" placeholder="نام برنامه…" data-i18n-placeholder="live.searchPlaceholder" autocomplete="off" />
+          </label>
+          <label class="sort-box">
+            <span data-i18n="live.sort">مرتب‌سازی</span>
+            <select id="sortSelect">
+              <option value="volume" data-i18n="sort.volume">مصرف کل</option>
+              <option value="speed" data-i18n="sort.speed">سرعت فعلی</option>
+              <option value="session" data-i18n="sort.session">مصرف امروز</option>
+            </select>
+          </label>
+          <span class="udp-note" id="udpNote"></span>
+        </div>
+
+        <div class="panels">
+          <section class="panel">
+            <div class="panel-head">
+              <h2><span data-i18n="live.fgTitle">برنامه‌های باز</span> <span class="count" id="fgCount">۰</span></h2>
+              <span class="hint" data-i18n="live.fgHint">به‌روزرسانی هر ثانیه</span>
+            </div>
+            <div class="row row-head">
+              <span data-i18n="col.app">برنامه</span>
+              <span data-i18n="col.uptime">مدت اجرا</span>
+              <span><span data-i18n="col.download">دریافت</span> <small class="col-sub">TCP · UDP</small></span>
+              <span><span data-i18n="col.upload">ارسال</span> <small class="col-sub">TCP · UDP</small></span>
+              <span data-i18n="col.today">مصرف امروز</span>
+              <span data-i18n="col.total">مصرف کل</span>
+            </div>
+            <div class="rows" id="appList"></div>
+            <div class="empty" id="emptyState" data-i18n="live.fgEmpty">هیچ برنامه‌ی بازی اینترنت مصرف نمی‌کند.</div>
+          </section>
+
+          <section class="panel bg-panel">
+            <div class="panel-head">
+              <h2><span data-i18n="live.bgTitle">پروسه‌های پس‌زمینه</span> <span class="count" id="bgCount">۰</span></h2>
+              <span class="hint" data-i18n="live.bgHint">سرویس‌ها و برنامه‌های بدون پنجره</span>
+            </div>
+            <div class="row row-head">
+              <span data-i18n="col.proc">پروسه</span>
+              <span data-i18n="col.uptime">مدت اجرا</span>
+              <span><span data-i18n="col.download">دریافت</span> <small class="col-sub">TCP · UDP</small></span>
+              <span><span data-i18n="col.upload">ارسال</span> <small class="col-sub">TCP · UDP</small></span>
+              <span data-i18n="col.today">مصرف امروز</span>
+              <span data-i18n="col.total">مصرف کل</span>
+            </div>
+            <div class="rows" id="bgList"></div>
+            <div class="empty" id="bgEmpty" data-i18n="live.bgEmpty">هیچ پروسه‌ی پس‌زمینه‌ای اینترنت مصرف نمی‌کند.</div>
+          </section>
+        </div>
+
+        <p class="credit">
+          <span data-i18n="footer.madeBy">ساخته شده توسط</span> <span class="credit-name" dir="ltr">aboli<span class="credit-heart">❤</span></span>
+        </p>
+      </section>
+
+      <section class="view" id="view-history">
+        <section class="panel summary-panel">
+          <div class="panel-head">
+            <h2 data-i18n="history.summary">خلاصهٔ مصرف</h2>
+            <div class="range-switch">
+              <button class="range-btn is-on" data-range="7" type="button" data-i18n="history.7days">۷ روز</button>
+              <button class="range-btn" data-range="30" type="button" data-i18n="history.30days">۳۰ روز</button>
+            </div>
+          </div>
+          <div class="summary-cards">
+            <div class="sum-card">
+              <span data-i18n="history.today">امروز</span><b id="sumToday">۰</b><small id="sumCompare">—</small>
+            </div>
+            <div class="sum-card">
+              <span data-i18n="history.yesterday">دیروز</span><b id="sumYesterday">۰</b><small data-i18n="history.forCompare">برای مقایسه</small>
+            </div>
+            <div class="sum-card">
+              <span data-i18n="history.peakDay">روز پرترافیک</span><b id="sumPeak">—</b><small id="sumPeakDate"></small>
+            </div>
+            <div class="sum-card">
+              <span data-i18n="history.avgDaily">میانگین روزانه</span><b id="sumAvg">۰</b><small id="sumRange">۷ روز</small>
+            </div>
+          </div>
+          <div class="day-chart" id="dayChart"></div>
+          <div class="chart-legend">
+            <span class="legend-item"><i class="sw sw-in"></i><span data-i18n="history.legendIn">دریافت</span></span>
+            <span class="legend-item"><i class="sw sw-out"></i><span data-i18n="history.legendOut">ارسال</span></span>
+          </div>
+        </section>
+
+        <div class="history-tools">
+          <input class="day-search" id="daySearch" type="search" placeholder="جست‌وجو در روزها…" data-i18n-placeholder="history.searchDays" autocomplete="off" />
+          <button class="ghost-btn" id="exportCsvBtn" type="button" data-i18n="history.exportCsv">خروجی CSV</button>
+          <button class="ghost-btn" id="exportJsonBtn" type="button" data-i18n="history.exportJson">خروجی JSON</button>
+          <button class="ghost-btn" id="backupBtn" type="button" data-i18n="history.backup">پشتیبان‌گیری</button>
+          <span class="export-note" id="exportNote"></span>
+        </div>
+
+        <div class="history-grid">
+          <aside class="panel days">
+            <div class="panel-head">
+              <h2 data-i18n="history.days">روزها</h2>
+              <span class="hint" id="dayCount"></span>
+            </div>
+            <div class="day-list" id="dayList"></div>
+          </aside>
+
+          <section class="panel detail">
+            <div class="panel-head">
+              <h2 id="dayTitle">—</h2>
+              <span class="hint" id="dayRange"></span>
+            </div>
+
+            <div class="day-totals">
+              <div class="mini">
+                <span data-i18n="history.dayIn">دریافت</span><b id="dayIn">۰</b>
+              </div>
+              <div class="mini">
+                <span data-i18n="history.dayOut">ارسال</span><b id="dayOut">۰</b>
+              </div>
+              <div class="mini">
+                <span data-i18n="history.daySum">مجموع</span><b id="daySum">۰</b>
+              </div>
+            </div>
+
+            <div class="chart-head">
+              <h3 data-i18n="history.hourly">مصرف در ساعت‌های شبانه‌روز</h3>
+              <span class="hint" data-i18n="history.hourlyHint">ارتفاع = مصرف آن ساعت</span>
+            </div>
+            <div class="chart" id="hourChart"></div>
+            <div class="chart-legend hour-legend">
+              <span class="legend-item"><i class="sw sw-in"></i><span data-i18n="history.legendIn">دریافت</span></span>
+              <span class="legend-item"><i class="sw sw-out"></i><span data-i18n="history.legendOut">ارسال</span></span>
+            </div>
+
+            <div class="row row-head hist-row">
+              <span data-i18n="col.app">برنامه</span>
+              <span data-i18n="history.dayIn">دریافت</span>
+              <span data-i18n="history.dayOut">ارسال</span>
+              <span data-i18n="history.colShare">سهم</span>
+            </div>
+            <div class="rows" id="dayApps"></div>
+            <div class="empty" id="dayEmpty" data-i18n="history.dayEmpty">برای این روز داده‌ای ثبت نشده است.</div>
+          </section>
+        </div>
+      </section>
+      <section class="view" id="view-stats">
+        <div class="settings-grid">
+          <div class="settings-main">
+            <section class="panel block-panel">
+              <div class="panel-head">
+                <h2><span data-i18n="settings.apps">برنامه‌ها</span> <span class="count" id="pickCount">۰</span></h2>
+                <span class="hint" data-i18n="settings.appsHint">روی برنامه بزنید تا انتخاب شود</span>
+              </div>
+              <div class="pick-list" id="pickList"></div>
+              <div class="empty" id="pickEmpty" data-i18n="settings.appsEmpty">برنامه‌ای برای نمایش نیست.</div>
+            </section>
+
+            <section class="panel general-panel">
+              <div class="panel-head">
+                <h2 data-i18n="general.title">عمومی</h2>
+                <span class="hint" data-i18n="general.hint">اجرا، زبان و داده‌ها</span>
+              </div>
+
+              <div class="general-block">
+                <span class="general-label" data-i18n="general.groupStart">شروع و اجرا</span>
+                <div class="general-options">
+                  <label class="opt-row">
+                    <input type="checkbox" id="optAutoStart" />
+                    <span class="opt-text">
+                      <b data-i18n="general.autoStart">اجرا با شروع ویندوز</b>
+                      <small data-i18n="general.autoStartDesc">نت پلاس با روشن شدن ویندوز خودکار باز می‌شود</small>
+                    </span>
+                  </label>
+                  <label class="opt-row">
+                    <input type="checkbox" id="optStartHidden" />
+                    <span class="opt-text">
+                      <b data-i18n="general.startHidden">شروع پنهان در سینی</b>
+                      <small data-i18n="general.startHiddenDesc">وقتی با شروع ویندوز باز شد، پنجره باز نشود و فقط آیکون سینی بیاید</small>
+                    </span>
+                  </label>
+                  <label class="opt-row">
+                    <input type="checkbox" id="optPauseHidden" />
+                    <span class="opt-text">
+                      <b data-i18n="general.pauseHidden">توقف رندر وقتی پنجره پنهان است (آزمایشی)</b>
+                      <small data-i18n="general.pauseHiddenDesc">وقتی پنجره در سینی پنهان است، صفحه دیگر رسم نمی‌شود تا CPU کم شود. ثبت مصرف، تاریخچه و آیکون سینی ادامه دارد</small>
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="general-block">
+                <span class="general-label" data-i18n="general.groupLanguage">زبان برنامه</span>
+                <div class="lang-switch" id="langSwitch">
+                  <button class="lang-btn" data-lang="fa" type="button">فارسی</button>
+                  <button class="lang-btn" data-lang="en" type="button">English</button>
+                </div>
+                <p class="general-note" data-i18n="general.langNote">زبان رابط برنامه را عوض می‌کند.</p>
+              </div>
+
+              <div class="general-block">
+                <span class="general-label" data-i18n="general.groupData">داده‌ها</span>
+                <div class="reset-row">
+                  <button class="ghost-btn" id="resetTodayBtn" type="button" data-i18n="general.resetToday">صفر کردن مصرف امروز</button>
+                  <span class="reset-confirm" id="resetConfirm" hidden>
+                    <span data-i18n="general.resetConfirm">مطمئنید؟ مصرف امروز صفر می‌شود؛ روزهای قبل و «مصرف کل» دست نمی‌خورند.</span>
+                    <button class="go-btn" id="resetYes" type="button" data-i18n="general.resetYes">بله، صفر کن</button>
+                    <button class="ghost-btn" id="resetNo" type="button" data-i18n="general.resetNo">نه</button>
+                  </span>
+                  <span class="settings-note" id="resetNote"></span>
+                </div>
+                <p class="general-note" data-i18n="general.historyNote">تاریخچه به‌طور پیش‌فرض ۳۶۶ روز نگه داشته می‌شود. روزهای قدیمی‌تر یا تاریخچهٔ بزرگ‌تر از ۱۰ مگابایت، پس از پشتیبان‌گیری از قدیمی‌ترین روزها حذف می‌شوند.</p>
+                <p class="general-note" id="dataStatus" hidden></p>
+              </div>
+
+              <div class="general-block">
+                <div class="version-row">
+                  <span class="version-text"><span data-i18n="general.version">نسخهٔ برنامه:</span> <b id="appVersion">—</b></span>
+                  <button class="ghost-btn" id="checkUpdateBtn" type="button" data-i18n="general.checkUpdate">بررسی به‌روزرسانی</button>
+                </div>
+                <p class="opt-note is-visible update-note" id="updateNote"></p>
+                <p class="opt-note" id="collectorNote"></p>
+              </div>
+            </section>
+          </div>
+
+          <div class="settings-side">
+            <section class="panel block-options">
+              <div class="panel-head">
+                <h2 data-i18n="block.title">قطع اینترنت</h2>
+                <span class="hint" data-i18n="block.subtitle">برنامه‌های انتخاب‌شده</span>
+              </div>
+
+              <label class="opt-row">
+                <input type="checkbox" id="optHotkey" />
+                <span class="opt-text">
+                  <b data-i18n="block.hotkey">میانبر صفحه‌کلید</b>
+                  <small data-i18n="block.hotkeyDesc">با این کلیدها اینترنت برنامه‌های انتخاب‌شده قطع و وصل می‌شود</small>
+                </span>
+              </label>
+              <div class="opt-body" id="hotkeyBody">
+                <input class="key-input" id="hotkeyInput" readonly placeholder="برای ثبت، اینجا کلیک کنید" data-i18n-placeholder="block.hotkeyPlaceholder" />
+                <button class="ghost-btn" id="hotkeyClear" type="button" data-i18n="block.clear">پاک کردن</button>
+              </div>
+              <p class="opt-note" id="hotkeyNote"></p>
+
+              <label class="opt-row">
+                <input type="checkbox" id="optTimer" />
+                <span class="opt-text">
+                  <b data-i18n="block.timer">قطع زمان‌دار</b>
+                  <small data-i18n="block.timerDesc">بعد از این مدت، اینترنت خودکار وصل می‌شود</small>
+                </span>
+              </label>
+              <div class="opt-body" id="timerBody">
+                <input class="num-input" id="timerValue" type="number" min="5" max="86400" step="1" />
+                <select class="unit-input" id="timerUnit">
+                  <option value="1" data-i18n="block.seconds">ثانیه</option>
+                  <option value="60" data-i18n="block.minutes">دقیقه</option>
+                </select>
+                <button class="go-btn" id="timerStart" type="button" data-i18n="block.enable">فعال‌سازی</button>
+              </div>
+
+              <label class="opt-row">
+                <input type="checkbox" id="optUnblockClosed" />
+                <span class="opt-text">
+                  <b data-i18n="block.unblockClosed">قطع خودکار وقتی برنامه بسته شد</b>
+                  <small data-i18n="block.unblockClosedDesc">وقتی برنامهٔ انتخاب‌شده بسته شود، قاعدهٔ آن خودکار برداشته می‌شود تا اجرای بعدی اینترنت داشته باشد. بستن خود نت پلاس هم همهٔ قاعده‌ها را برمی‌دارد</small>
+                </span>
+              </label>
+
+              <div class="rule-box">
+                <div class="rule-head"><span data-i18n="block.rulesTitle">قاعده‌های فعال فایروال</span> <span class="count" id="ruleCount">۰</span></div>
+                <ul class="rule-list" id="ruleList"></ul>
+                <p class="rule-hint" data-i18n="block.rulesHint">قاعده‌های فایروال ویندوز که نت پلاس برای قطع اینترنت برنامه‌های انتخاب‌شده می‌سازد. تا وقتی «وصل کردن دوباره» زده نشود یا برنامه بسته نشود، فعال می‌مانند.</p>
+              </div>
+
+              <div class="block-actions">
+                <button class="main-btn" id="blockToggle" type="button" data-i18n="block.cut">قطع اینترنت</button>
+                <span class="block-state" id="blockState">—</span>
+              </div>
+              <p class="block-error" id="blockError"></p>
+              <p class="admin-note" id="adminNote"><span data-i18n="block.adminNote">برای قطع اینترنت، برنامه باید با دسترسی مدیر باز شود. روی NetPulse.exe راست‌کلیک کنید و Run as administrator را بزنید.</span>
+                <button class="ghost-btn" id="elevateBtn" type="button" data-i18n="block.elevate">باز کردن دوباره با دسترسی مدیر</button>
+              </p>
+              <p class="opt-note" id="proxyNote"></p>
+            </section>
+
+            <section class="panel theme-panel">
+              <div class="panel-head">
+                <h2 data-i18n="theme.title">تم</h2>
+                <span class="hint" data-i18n="theme.hint">ظاهر برنامه</span>
+              </div>
+              <div class="theme-list" id="themeList">
+                <button class="theme-item" data-theme="teal" type="button">
+                  <span class="theme-swatch swatch-teal"></span>
+                  <span class="theme-name" data-i18n="theme.teal">دریایی</span>
+                  <span class="theme-mark"></span>
+                </button>
+                <button class="theme-item" data-theme="rose" type="button">
+                  <span class="theme-swatch swatch-rose"></span>
+                  <span class="theme-name" data-i18n="theme.rose">بنفش شفق</span>
+                  <span class="theme-mark"></span>
+                </button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="host-menu" id="pingMenu" hidden></div>
+
+    <div class="update-modal" id="updateModal" hidden>
+      <div class="update-card" id="updateCard" role="dialog" aria-modal="true" aria-labelledby="updateTitle">
+        <div class="update-head">
+          <h2 id="updateTitle">به‌روزرسانی موجود است</h2>
+          <button class="update-x" id="updateCloseBtn" type="button" aria-label="بستن" title="بستن" data-i18n-title="update.close">×</button>
+        </div>
+        <div class="update-versions">
+          <div class="update-ver">
+            <span data-i18n="update.currentLabel">نسخهٔ فعلی</span>
+            <b id="updateCurrent">—</b>
+          </div>
+          <div class="update-ver">
+            <span data-i18n="update.latestLabel">نسخهٔ جدید</span>
+            <b id="updateLatest">—</b>
+          </div>
+        </div>
+        <div class="update-notes-box">
+          <div class="update-notes-title" data-i18n="update.notesLabel">تغییرات این نسخه</div>
+          <div class="update-notes" id="updateNotes"></div>
+        </div>
+        <p class="update-status" id="updateStatus"></p>
+        <div class="update-progress" id="updateProgressWrap" hidden><i id="updateProgressBar"></i></div>
+        <div class="update-actions" id="updateActions">
+          <button class="go-btn" id="updateDownloadBtn" type="button" data-i18n="update.downloadInstall">دانلود و نصب</button>
+          <button class="go-btn" id="updateInstallBtn" type="button" data-i18n="update.installNow">تأیید و نصب</button>
+          <button class="ghost-btn" id="updateCancelBtn" type="button" data-i18n="update.cancel">لغو دانلود</button>
+          <button class="ghost-btn" id="updateRetryBtn" type="button" data-i18n="update.retry">تلاش مجدد</button>
+          <button class="go-btn" id="updateViewBtn" type="button" data-i18n="update.viewRelease">مشاهده نسخهٔ جدید</button>
+          <button class="ghost-btn" id="updateLaterBtn" type="button" data-i18n="update.later">بعداً</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="i18n.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

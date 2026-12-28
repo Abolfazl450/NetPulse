@@ -1,0 +1,24 @@
+# Changelog - NetPulse 1.0.0
+
+Release date: 2026-12-28
+
+## Added
+
+- Live per-app internet usage monitoring (download/upload speed and totals).
+- Daily history, hourly chart, CSV/JSON export, backup and restore safety.
+- Cut/reconnect internet per app with Windows Firewall rules, timed cut, hotkey and proxy handling.
+- Data validation, `.bak` recovery, corrupt file backup and NetWatch to NetPulse migration.
+- NSIS in-app update system with `electron-updater` 6.8.11:
+  - background and manual check, current/new version and release notes;
+  - user-initiated download only, progress, cancel and retry;
+  - Ed25519 signed `latest.yml`, matching signed manifest with updater info, SHA-512 check before and after download;
+  - install confirmation, cleanup before install, installer runs after the app closes, user data kept.
+- Portable update notice with "View new version" (GitHub Releases) and "Later"; no download or install.
+- Release build script with exact `dist/portable` and `dist/setup` structure, signed manifest, README files, hashes and build info.
+- Public open-source repository files: README (English/Persian), MIT LICENSE, SECURITY.md, CHANGELOG.md, release guides and test suite.
+
+## Security
+
+- Ed25519 update manifest signature; private key kept out of Git and release packages.
+- SHA-512 verification and HTTPS GitHub feed; invalid manifest or hash blocks download/install.
+- Authenticode not configured yet; files report `NotSigned` and Windows may show an "Unknown publisher" warning.

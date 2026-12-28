@@ -1,0 +1,92 @@
+{
+  "name": "netpulse",
+  "productName": "NetPulse",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Live per-app internet usage monitor for Windows",
+  "author": "aboli",
+  "license": "MIT",
+  "homepage": "https://github.com/aboli/NetPulse",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aboli/NetPulse.git"
+  },
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "node build/build-release.js",
+    "dist:nsis": "node build/build-release.js --only=nsis",
+    "dist:portable": "node build/build-release.js --only=portable",
+    "test": "node tests/run-tests.js"
+  },
+  "build": {
+    "appId": "com.netpulse.app",
+    "productName": "NetPulse",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "update-core.js",
+      "renderer/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/python",
+        "to": "python"
+      },
+      {
+        "from": "collector/collector.py",
+        "to": "collector/collector.py"
+      }
+    ],
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://github.com/aboli/NetPulse/releases/latest/download"
+      }
+    ],
+    "releaseInfo": {
+      "releaseNotesFile": "release/RELEASE_NOTES.md"
+    },
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "artifactName": "NetPulse-Setup-${version}.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "NetPulse-${version}-portable.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.0.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11",
+    "js-yaml": "^4.3.3"
+  }
+}
