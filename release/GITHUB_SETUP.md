@@ -1,20 +1,21 @@
 # GitHub repository setup / تنظیمات مخزن GitHub
 
-Repository: https://github.com/Abolfazl450/NetPulse
-Remote: `https://github.com/Abolfazl450/NetPulse.git`
-Local branch: `main`
+Repository: https://github.com/Abolfazl450/NetPulse (public on GitHub)
+Remote: `origin` -> `https://github.com/Abolfazl450/NetPulse.git`
+Branch: `main` tracks `origin/main`; the commits are pushed
+Releases: none yet. The GitHub Release for version 1.0.0 is not published.
 
 ## 1. Recommended repository settings / تنظیمات پیشنهادی مخزن
 
-- Visibility: **Public**.
-- Default branch: **main**.
+- Visibility: **Public** (done).
+- Default branch: **main** (done).
 - License: **MIT** (the `LICENSE` file is in the repository root; GitHub detects it automatically).
 - README: English in `README.md`, Persian in `README.fa.md`; both files link to each other.
 - Issues: **enabled**.
-- Releases: **enabled**; publish release assets from `dist/portable` and `dist/setup` (see `RELEASE_GUIDE.md`).
+- Releases: **enabled**. No Release is published yet; when you publish version 1.0.0, upload the assets from `dist/portable` and `dist/setup` (see `RELEASE_GUIDE.md`).
 - Secrets: keep the Ed25519 private key and `NETPULSE_UPDATE_SIGN_KEY` only in a secure place or in GitHub Actions Secrets. Never put them in a commit.
 - Optional: in Settings > Security, enable **Private vulnerability reporting** so that `SECURITY.md` works through GitHub Security Advisories.
-- Optional: add a branch protection rule for `main` (require pull request or prevent force push) after the first push.
+- Optional: add a branch protection rule for `main` (require pull request or prevent force push). The branch is already pushed.
 - Do not enable GitHub Pages; the project has no website.
 
 ## 2. Suggested repository description / توضیحات پیشنهادی
@@ -62,27 +63,40 @@ Rules:
 3. If a secret is committed by mistake, remove it from history and rotate the key immediately; removing it in a later commit is not enough.
 4. Keep the release `latest.yml` byte-identical to `dist/setup/latest.yml`; editing it breaks the Ed25519 signature.
 
-## 5. Connect remote and push / اتصال Remote و Push
+## 5. Remote, push and next step / Remote، Push و گام بعدی
 
-The local repository already has commit `Prepare NetPulse 1.0.0 open-source release` on `main`. Run these commands only when you are ready to publish:
+Current state (checked on 2026-12-29):
+
+- The local repository has remote `origin` = `https://github.com/Abolfazl450/NetPulse.git`.
+- Branch `main` tracks `origin/main`; the commits on `main` are pushed.
+- The GitHub repository is public, and the commits on `main` are pushed.
+- No GitHub Release and no tag exist yet. The `releases/latest/download` update feed returns 404 until version 1.0.0 is published.
+
+To check the state again:
 
 ```bash
 git status
 git remote -v
-git remote add origin https://github.com/Abolfazl450/NetPulse.git
-git push -u origin main
+git branch -vv
+git log --oneline origin/main -4
 ```
 
-If `origin` already exists with another URL:
+`origin` is already correct. Only change it if the URL changes:
 
 ```bash
 git remote set-url origin https://github.com/Abolfazl450/NetPulse.git
-git push -u origin main
+```
+
+Do not run `git remote add origin ...` or `git push -u origin main` again; the remote and the upstream branch already exist.
+
+Next step: publish the GitHub Release for version 1.0.0 with tag `v1.0.0` and the assets from `dist/setup` and `dist/portable`. Follow `RELEASE_GUIDE.md`. After publishing, check that this URL returns the signed manifest:
+
+```text
+https://github.com/Abolfazl450/NetPulse/releases/latest/download/latest.yml
 ```
 
 Notes:
 
+- Before each push, check that `git status --ignored` still lists `secrets/`, `dist/` and the backup folders as ignored.
 - Use HTTPS and sign in with a GitHub personal access token or Git Credential Manager when Git asks for credentials.
-- Check that `git status --ignored` still lists `secrets/`, `dist/` and the backup folders as ignored before the first push.
-- No push was done by the preparation work; publishing the repository and the Release is your decision.
-- After the push: check the repository page (description, topics, MIT license, README preview), then publish the GitHub Release with assets from `dist/portable` and `dist/setup` as described in `RELEASE_GUIDE.md`.
+- Release publication is the remaining step. It is your decision; the preparation work did not publish it.
