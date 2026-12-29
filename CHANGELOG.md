@@ -4,10 +4,13 @@ All notable changes to NetPulse are listed here.
 
 ## [1.0.0] - 2026-12-28
 
+Build Date: 2026-12-29
+
 ### Added
 
 - Live per-app internet usage monitor with download/upload rate, daily history and hourly chart.
 - Cut and reconnect internet for selected apps with Windows Firewall rules, timed cut, hotkey and proxy handling.
+- Independent Firewall app list separate from Live Traffic; running Chrome and Firefox are listed even behind a local proxy; processes of one executable are merged into one row; sensitive Windows system processes and paths are protected and cannot be cut.
 - History export (CSV/JSON), manual backup and automatic backup before history cleanup.
 - Data validation and recovery: schema checks, `.bak` recovery, corrupt file preservation in `backups/`, NetWatch to NetPulse migration.
 - History retention setting (`historyDays`, default 366 days) and history size limit with backup.

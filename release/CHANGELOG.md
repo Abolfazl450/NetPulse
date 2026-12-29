@@ -1,12 +1,14 @@
 # Changelog - NetPulse 1.0.0
 
 Release date: 2026-12-28
+Build Date: 2026-12-29
 
 ## Added
 
 - Live per-app internet usage monitoring (download/upload speed and totals).
 - Daily history, hourly chart, CSV/JSON export, backup and restore safety.
 - Cut/reconnect internet per app with Windows Firewall rules, timed cut, hotkey and proxy handling.
+- Independent Firewall app list separate from Live Traffic; running Chrome and Firefox are listed even behind a local proxy; processes of one executable are merged into one row; sensitive Windows system processes and paths are protected and cannot be cut.
 - Data validation, `.bak` recovery, corrupt file backup and NetWatch to NetPulse migration.
 - NSIS in-app update system with `electron-updater` 6.8.11:
   - background and manual check, current/new version and release notes;

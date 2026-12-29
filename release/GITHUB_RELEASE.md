@@ -14,8 +14,8 @@ Tag: `v1.0.0` · Title: `NetPulse 1.0.0` · Release type: public release (not dr
 
 | فایل | حجم (بایت) | SHA-256 |
 | --- | --- | --- |
-| `NetPulse-Setup-1.0.0.exe` | 135,241,043 | `2dda4c54adab233771cfc74444d50eff5dbd5ee573473e97e962831c792b09a7` |
-| `NetPulse-1.0.0-portable.exe` | 121,641,157 | `8a2a8def79147af5872bc929e978b5270971bdd570b07bb16f9974b6070e29a2` |
+| `NetPulse-Setup-1.0.0.exe` | 135245143 | `820d70de013161f6eba881792ef2878feb8ceffe4ac4b4d165a5cfbea08667ec` |
+| `NetPulse-1.0.0-portable.exe` | 121642974 | `c6d99629410923f0ac2c1a3ce142c6a45f8fb63f295b78c6a0d111d1301ce6f7` |
 | `latest.yml` | — | Manifest امضاشده با Ed25519 برای آپدیت NSIS |
 | `NetPulse-Setup-1.0.0.exe.blockmap` | — | مربوط به همین نصب‌کننده |
 
@@ -35,6 +35,7 @@ Tag: `v1.0.0` · Title: `NetPulse 1.0.0` · Release type: public release (not dr
 
 - پایش زندهٔ مصرف اینترنت هر برنامه، تاریخچهٔ روزانه، نمودار، خروجی CSV/JSON و پشتیبان‌گیری.
 - قطع/وصل اینترنت برنامه‌ها با قاعده‌های فایروال ویندوز و مدیریت پروکسی.
+- فهرست مستقل برنامه‌های Firewall جدا از Live Traffic، نمایش Chrome و Firefox پشت پروکسی محلی، ادغام پردازش‌های یک فایل اجرایی و محافظت از پردازش‌ها و مسیرهای حساس ویندوز.
 - نگهداری امن داده‌ها: اعتبارسنجی JSON، بازیابی از `.bak`، مهاجرت از NetWatch.
 - سیستم به‌روزرسانی NSIS با بررسی پس‌زمینه، نمایش نسخه و تغییرات، دانلود با انتخاب کاربر، درصد پیشرفت، لغو/تلاش مجدد، تأیید نصب و بررسی SHA-512.
 - نسخهٔ Portable فقط بررسی و اطلاع‌رسانی نسخهٔ جدید.
@@ -51,8 +52,8 @@ Windows desktop app for live per-app internet usage monitoring and cut/reconnect
 
 | File | Size (bytes) | SHA-256 |
 | --- | --- | --- |
-| `NetPulse-Setup-1.0.0.exe` | 135,241,043 | `2dda4c54adab233771cfc74444d50eff5dbd5ee573473e97e962831c792b09a7` |
-| `NetPulse-1.0.0-portable.exe` | 121,641,157 | `8a2a8def79147af5872bc929e978b5270971bdd570b07bb16f9974b6070e29a2` |
+| `NetPulse-Setup-1.0.0.exe` | 135245143 | `820d70de013161f6eba881792ef2878feb8ceffe4ac4b4d165a5cfbea08667ec` |
+| `NetPulse-1.0.0-portable.exe` | 121642974 | `c6d99629410923f0ac2c1a3ce142c6a45f8fb63f295b78c6a0d111d1301ce6f7` |
 | `latest.yml` | — | Ed25519-signed update manifest for the NSIS build |
 | `NetPulse-Setup-1.0.0.exe.blockmap` | — | Blockmap for this installer |
 
@@ -72,6 +73,7 @@ Windows desktop app for live per-app internet usage monitoring and cut/reconnect
 
 - Live per-app internet usage, daily history, chart, CSV/JSON export and backup.
 - Cut/reconnect per app with Windows Firewall rules and proxy handling.
+- Independent Firewall app list separate from Live Traffic, Chrome and Firefox detection behind a local proxy, one row per executable, and protection for sensitive Windows processes and paths.
 - Safe data handling: JSON validation, `.bak` recovery, NetWatch migration.
 - NSIS update system: background check, version and release notes, user-initiated download, progress, cancel/retry, install confirmation and SHA-512 checks.
 - Portable build only checks and announces new versions.
