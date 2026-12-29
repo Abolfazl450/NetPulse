@@ -24,6 +24,28 @@ PASS only official GitHub release page URLs are allowed
 PASS signing functions reject non-Ed25519 keys
 
 23 passed, 0 failed
+--- tests/unit/block-guard.test.js (exit 0) ---
+PASS Chrome and Firefox are valid and not protected
+PASS protected system process names are rejected everywhere
+PASS any executable inside Windows\System32 and SysWOW64 is protected
+PASS normal programs in other folders are not protected
+PASS invalid paths and non executable files are rejected
+PASS sanitizeSelection keeps valid apps, drops duplicates and keeps closed apps
+PASS sanitizeSelection reports protected and invalid items
+PASS mergeProcessRows merges Chrome processes into one app and prefers the window
+PASS mergeProcessRows merges case variants and marks protected rows
+PASS merged rows are unique by executable path
+
+10 passed, 0 failed
+--- tests/integration/firewall-guard.test.cjs (exit 0) ---
+NOTE chrome running=true firefox running=true
+PASS tampered block.json is cleaned on load: protected and bad paths are removed
+PASS IPC: protected and invalid selections are rejected and the old selection stays
+PASS IPC: a valid selection is saved and duplicates collapse
+PASS running-process source sees Chrome and Firefox even behind a local proxy
+PASS Firewall UI: one row per exe, protected rows disabled, scope note shown
+
+5 passed, 0 failed
 --- tests/integration/update-ui.test.cjs (exit 0) ---
 PASS Portable: background notice, language, Later, manual check, no download
 PASS NSIS: tampered Ed25519 manifest is rejected before download

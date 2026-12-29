@@ -9,6 +9,8 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const tests = [
   'tests/unit/update-core.test.js',
+  'tests/unit/block-guard.test.js',
+  'tests/integration/firewall-guard.test.cjs',
   'tests/integration/update-ui.test.cjs',
   'tests/integration/verify-release.test.js'
 ];

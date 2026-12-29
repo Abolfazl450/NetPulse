@@ -33,6 +33,7 @@
       "main.js",
       "preload.js",
       "update-core.js",
+      "block-guard.js",
       "renderer/**/*",
       "assets/**/*",
       "package.json"

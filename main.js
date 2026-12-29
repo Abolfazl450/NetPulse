@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const updateCore = require('./update-core');
+const blockGuard = require('./block-guard');
 
 const SAMPLE_INTERVAL_MS = 1000;
 const APP_GRACE_MS = 12000;
@@ -884,6 +885,74 @@ function runningProcesses() {
   });
 }
 
+/* ---------------- firewall app picker: running programs ---------------- */
+
+/* The firewall list does not depend on the Live traffic table: a program is
+   listed while it runs, even when a local proxy carries its traffic and the
+   collector cannot attribute bytes to it (Chrome and Firefox with a system
+   proxy are the common case). Paths come from the process itself or from
+   Win32_Process; MainWindowHandle marks the process with a main window. */
+let processAppsCache = { at: 0, apps: [] };
+let processAppsPending = null;
+const PROCESS_APPS_CACHE_MS = 2500;
+
+function processListScript() {
+  return [
+    `$ErrorActionPreference = 'Stop'`,
+    `try {`,
+    `  $paths = @{}`,
+    `  try { $ErrorActionPreference = 'SilentlyContinue'; $cim = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue); $ErrorActionPreference = 'Stop'; foreach ($c in $cim) { if ($c.ExecutablePath) { $paths[[int]$c.ProcessId] = [string]$c.ExecutablePath } } } catch { }`,
+    `  foreach ($proc in @(Get-Process)) {`,
+    `    $p = $null`,
+    `    try { $p = $proc.Path } catch { $p = $null }`,
+    `    if (-not $p) { $p = $paths[[int]$proc.Id] }`,
+    `    if (-not $p) { continue }`,
+    `    $win = 0`,
+    `    try { if ($proc.MainWindowHandle -ne 0) { $win = 1 } } catch { $win = 0 }`,
+    `    Write-Output ('PROC ' + [int]$proc.Id + '|' + $win + '|' + [string]$proc.ProcessName + '|' + [string]$p)`,
+    `  }`,
+    `  Write-Output 'DONE'`,
+    `} catch { Write-Output ('ERR ' + $_.Exception.Message); exit 1 }`
+  ].join('\n');
+}
+
+function parseProcessList(out) {
+  const lines = String(out || '').split(/\r?\n/).map((line) => line.trim());
+  if (!lines.includes('DONE') || lines.some((line) => line.startsWith('ERR '))) return null;
+  const rows = [];
+  for (const line of lines) {
+    if (!line.startsWith('PROC ')) continue;
+    const parts = line.slice(5).split('|');
+    if (parts.length < 4) continue;
+    const pid = Number(parts[0]);
+    const name = parts[2];
+    const exe = parts.slice(3).join('|');
+    rows.push({ pid: Number.isFinite(pid) ? pid : 0, name, exe, windowed: parts[1] === '1' });
+  }
+  return rows;
+}
+
+async function runningProcessApps() {
+  const now = Date.now();
+  if (processAppsCache.at && now - processAppsCache.at < PROCESS_APPS_CACHE_MS) {
+    return { ok: true, apps: processAppsCache.apps };
+  }
+  if (processAppsPending) return processAppsPending;
+  processAppsPending = (async () => {
+    const result = await powershell(processListScript(), 15000).catch(() => ({ ok: false, out: '' }));
+    const rows = result.ok ? parseProcessList(result.out) : null;
+    if (!rows) return { ok: false, apps: processAppsCache.apps };
+    const apps = blockGuard.mergeProcessRows(rows);
+    processAppsCache = { at: Date.now(), apps };
+    return { ok: true, apps };
+  })();
+  try {
+    return await processAppsPending;
+  } finally {
+    processAppsPending = null;
+  }
+}
+
 async function checkClosedTargets() {
   if (block.state !== 'blocked' || !block.unblockClosed || closeCheckBusy || isQuitting) return;
   closeCheckBusy = true;
@@ -1089,6 +1158,19 @@ function applyBlock(options = {}) {
 
 async function addRulesAndBlock(targets, options) {
   if (isQuitting) return { ok: false, code: 'busy', state: blockPayload() };
+  // a saved file or a forged request can never send a protected program to Windows
+  const systemRoot = process.env.SystemRoot || process.env.WINDIR || '';
+  for (const item of targets) {
+    const check = blockGuard.validateExecutable(longPath(item.exe), { systemRoot, requireFile: false });
+    if (!check.ok) {
+      return {
+        ok: false,
+        code: check.protected ? 'protected' : 'invalid',
+        detail: item.name || path.basename(String(item.exe || '')),
+        state: blockPayload()
+      };
+    }
+  }
   isAdmin = await checkAdmin();
   if (!isAdmin) {
     broadcastBlock();
@@ -1411,24 +1493,25 @@ function validateBlockData(parsed) {
         continue;
       }
       const rawExe = typeof item.exe === 'string' ? item.exe.trim().replace(/^"|"$/g, '') : '';
-      const norm = normalizeExeIdentity(rawExe);
-      if (!norm) {
+      // protected system processes and bad paths never enter the saved list
+      const check = blockGuard.validateExecutable(rawExe, { systemRoot: process.env.SystemRoot || process.env.WINDIR || '', requireFile: false });
+      if (!check.ok) {
         changed = true;
         continue;
       }
-      const key = norm.toLowerCase();
+      const key = check.exe.toLowerCase();
       if (seen.has(key)) {
         changed = true;
         continue;
       }
       seen.add(key);
-      if (rawExe !== item.exe) changed = true;
+      if (check.exe !== item.exe) changed = true;
       let name = typeof item.name === 'string' ? item.name.trim().slice(0, 200) : '';
       if (!name) {
-        name = path.win32.basename(rawExe) || 'app';
+        name = path.win32.basename(check.exe) || 'app';
         if (item.name !== undefined && item.name !== '') changed = true;
       }
-      selected.push({ exe: rawExe, name });
+      selected.push({ exe: check.exe, name });
     }
     if (selected.length !== parsed.selected.length) changed = true;
   } else if (parsed.selected !== undefined) {
@@ -3239,21 +3322,31 @@ handleIpc('app:is-shown', () => Boolean(win && !win.isDestroyed() && win.isVisib
 
 handleIpc('block:get', () => blockPayload());
 
+handleIpc('block:processes', async () => {
+  const result = await runningProcessApps();
+  return { ok: result.ok, apps: result.apps };
+});
+
 handleIpc('block:set', async (event, payload = {}) => {
   const before = block.selected.map((item) => item.exe.toLowerCase()).sort().join('|');
   const hotkeyBefore = `${block.hotkey}|${block.hotkeyOn}`;
 
-  if (Array.isArray(payload.selected)) {
-    const cleaned = [];
-    const seen = new Set();
-    for (const item of payload.selected) {
-      if (!item || typeof item.exe !== 'string' || !item.exe) continue;
-      const key = item.exe.toLowerCase();
-      if (seen.has(key)) continue;
-      seen.add(key);
-      cleaned.push({ exe: item.exe, name: String(item.name || path.basename(item.exe)) });
+  if (payload.selected !== undefined) {
+    if (!Array.isArray(payload.selected)) {
+      return { ok: false, code: 'invalid', detail: 'selected', state: blockPayload() };
     }
-    block.selected = cleaned;
+    // main.js checks every item again: the page is not the guard
+    const checked = blockGuard.sanitizeSelection(payload.selected, { systemRoot: process.env.SystemRoot || process.env.WINDIR || '', requireFile: false });
+    if (checked.rejected.length) {
+      const first = checked.rejected[0];
+      return {
+        ok: false,
+        code: first.protected ? 'protected' : 'invalid',
+        detail: first.exe || first.reason || '',
+        state: blockPayload()
+      };
+    }
+    block.selected = checked.selected;
   }
 
   if (typeof payload.hotkey === 'string') block.hotkey = payload.hotkey.slice(0, 64);

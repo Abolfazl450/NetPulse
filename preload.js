@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('netwatch', {
   appIcon: (exePath) => ipcRenderer.invoke('app:icon', exePath),
   appMenu: (payload) => ipcRenderer.invoke('app:menu', payload),
   blockGet: () => ipcRenderer.invoke('block:get'),
+  blockProcesses: () => ipcRenderer.invoke('block:processes'),
   blockSet: (payload) => ipcRenderer.invoke('block:set', payload),
   blockToggle: () => ipcRenderer.invoke('block:toggle'),
   blockTimed: () => ipcRenderer.invoke('block:timed'),

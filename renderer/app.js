@@ -1162,11 +1162,61 @@ const blockUi = {
   unblockClosed: false,
   rules: [],
   recording: false,
-  signature: ''
+  signature: '',
+  processApps: []
 };
 
-let liveApps = [];
 const MOD_KEYS = new Set(['Control', 'Alt', 'Shift', 'Meta', 'OS', 'CapsLock']);
+
+/* The firewall list comes from the running-process source in main, not from
+   the Live traffic table. This small mirror only marks system items that main
+   already protects, so the page never sends a protected item by mistake. */
+const PROTECTED_PICK_NAMES = new Set([
+  'system', 'registry',
+  'smss', 'smss.exe', 'csrss', 'csrss.exe', 'wininit', 'wininit.exe',
+  'services', 'services.exe', 'lsass', 'lsass.exe', 'winlogon', 'winlogon.exe',
+  'svchost', 'svchost.exe', 'spoolsv', 'spoolsv.exe', 'dwm', 'dwm.exe',
+  'fontdrvhost', 'fontdrvhost.exe', 'explorer', 'explorer.exe'
+]);
+
+function pickProtection(item) {
+  if (!item) return { protected: false, protection: '' };
+  const exe = String(item.exe || '').trim().replace(/\//g, '\\');
+  const name = String(item.name || '').trim().toLowerCase();
+  const base = (exe.split('\\').pop() || '').toLowerCase();
+  const known = item.protection === 'system-process' || item.protection === 'system-folder' ? item.protection : '';
+  if (item.protected) return { protected: true, protection: known || 'system-process' };
+  if (PROTECTED_PICK_NAMES.has(name) || PROTECTED_PICK_NAMES.has(base) || PROTECTED_PICK_NAMES.has(base.replace(/\.exe$/, ''))) {
+    return { protected: true, protection: 'system-process' };
+  }
+  if (/(^|\\)windows\\(system32|syswow64)(\\|$)/.test(exe.toLowerCase())) {
+    return { protected: true, protection: 'system-folder' };
+  }
+  return { protected: false, protection: '' };
+}
+
+let pickAppsBusy = false;
+let pickAppsRequestedAt = 0;
+
+function refreshPickApps(force = false) {
+  if (!api || !api.blockProcesses) return;
+  if (pickAppsBusy) return;
+  const now = Date.now();
+  if (!force && pickAppsRequestedAt && now - pickAppsRequestedAt < 4000) return;
+  pickAppsBusy = true;
+  pickAppsRequestedAt = now;
+  api
+    .blockProcesses()
+    .then((result) => {
+      if (!result || !Array.isArray(result.apps)) return;
+      blockUi.processApps = result.apps;
+      renderPicks(true);
+    })
+    .catch(() => {})
+    .finally(() => {
+      pickAppsBusy = false;
+    });
+}
 
 function isSelected(exe) {
   const key = String(exe || '').toLowerCase();
@@ -1175,35 +1225,71 @@ function isSelected(exe) {
 
 function appsForPicks() {
   const map = new Map();
-  for (const app of liveApps) {
-    if (!app.exe) continue;
-    const key = app.exe.toLowerCase();
+  const sources = Array.isArray(blockUi.processApps) ? blockUi.processApps : [];
+  for (const app of sources) {
+    if (!app || typeof app.exe !== 'string' || !app.exe.trim()) continue;
+    const exe = app.exe.trim();
+    const key = exe.toLowerCase();
+    const entry = {
+      exe,
+      name: String(app.name || exe).slice(0, 200),
+      running: true,
+      windowed: Boolean(app.windowed),
+      pids: Math.max(1, Number(app.pids) || 1),
+      protected: Boolean(app.protected),
+      protection: app.protection === 'system-folder' ? 'system-folder' : app.protection === 'system-process' ? 'system-process' : '',
+      background: false
+    };
     const prev = map.get(key);
-    if (!prev || (prev.background && !app.background)) {
+    if (!prev) {
+      map.set(key, entry);
+      continue;
+    }
+    entry.pids = Math.max(prev.pids, entry.pids);
+    if (entry.windowed && !prev.windowed) map.set(key, entry);
+    else prev.pids = Math.max(prev.pids, entry.pids);
+  }
+  // a selected app stays in the list when it is closed for a moment
+  for (const item of blockUi.selected) {
+    if (!item || typeof item.exe !== 'string' || !item.exe.trim()) continue;
+    const exe = item.exe.trim();
+    const key = exe.toLowerCase();
+    if (!map.has(key)) {
       map.set(key, {
-        exe: app.exe,
-        name: app.name || app.exe,
-        background: Boolean(app.background),
-        running: true
+        exe,
+        name: String(item.name || exe).slice(0, 200),
+        running: false,
+        windowed: false,
+        pids: 0,
+        protected: false,
+        protection: '',
+        background: false
       });
     }
   }
-  for (const item of blockUi.selected) {
-    const key = item.exe.toLowerCase();
-    if (!map.has(key)) map.set(key, { exe: item.exe, name: item.name, background: false, running: false });
-  }
-  return [...map.values()].sort((a, b) => {
-    if (a.running !== b.running) return a.running ? -1 : 1;
-    if (a.background !== b.background) return a.background ? 1 : -1;
-    return a.name.localeCompare(b.name);
+  const list = [...map.values()].map((item) => {
+    const guard = pickProtection(item);
+    return {
+      ...item,
+      background: item.running ? !item.windowed : false,
+      protected: guard.protected,
+      protection: guard.protection
+    };
   });
+  list.sort((a, b) => {
+    if (a.running !== b.running) return a.running ? -1 : 1;
+    if (a.protected !== b.protected) return a.protected ? 1 : -1;
+    if (a.windowed !== b.windowed) return a.windowed ? -1 : 1;
+    return a.name.localeCompare(b.name) || a.exe.localeCompare(b.exe);
+  });
+  return list;
 }
 
 function renderPicks(force = false) {
   if (!el.pickList) return;
   const list = appsForPicks();
   const signature = list
-    .map((item) => `${item.exe}|${item.running}|${item.background}|${isSelected(item.exe)}`)
+    .map((item) => `${item.exe}|${item.running}|${item.windowed}|${item.pids}|${item.protected}|${item.protection}|${isSelected(item.exe)}`)
     .join(';');
   if (!force && signature === blockUi.signature) return;
   blockUi.signature = signature;
@@ -1213,17 +1299,27 @@ function renderPicks(force = false) {
   const scrollTop = el.pickList.scrollTop;
   el.pickList.innerHTML = list
     .map((item) => {
-      const on = isSelected(item.exe);
+      const blockedByGuard = Boolean(item.protected);
+      const on = !blockedByGuard && isSelected(item.exe);
       const palette = paletteFor(item.name);
       const url = iconCache.get(item.exe) || '';
       const inner = url ? `<img src="${url}" alt="" />` : initials(item.name);
-      const tag = t(!item.running ? 'pick.notRunning' : item.background ? 'pick.background' : 'pick.running');
+      const tag = blockedByGuard
+        ? t('pick.protected')
+        : !item.running
+          ? t('pick.notRunning')
+          : item.background
+            ? t('pick.background')
+            : t('pick.running');
+      const reason = blockedByGuard
+        ? t(item.protection === 'system-folder' ? 'pick.protectedFolder' : 'pick.protectedProcess')
+        : '';
       return `
-        <button class="pick-item${on ? ' is-on' : ''}" data-exe="${escapeHtml(item.exe)}" data-name="${escapeHtml(item.name)}" type="button">
+        <button class="pick-item${on ? ' is-on' : ''}${blockedByGuard ? ' is-protected' : ''}" data-exe="${escapeHtml(item.exe)}" data-name="${escapeHtml(item.name)}" data-protected="${blockedByGuard ? '1' : '0'}" type="button"${blockedByGuard ? ' disabled aria-disabled="true"' : ''}${blockedByGuard ? ` title="${escapeHtml(reason)}"` : ''}>
           <span class="pick-box"></span>
           <span class="avatar${url ? ' has-icon' : ''}" data-exe="${escapeHtml(item.exe)}" style="--c1:${palette[0]};--c2:${palette[1]}">${inner}</span>
-          <span class="pick-meta"><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.exe)}</small></span>
-          <span class="pick-tag">${tag}</span>
+          <span class="pick-meta"><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.exe)}</small>${reason ? `<em class="pick-reason">${escapeHtml(reason)}</em>` : ''}</span>
+          <span class="pick-tag${blockedByGuard ? ' is-protected' : ''}">${escapeHtml(tag)}</span>
         </button>`;
     })
     .join('');
@@ -1362,6 +1458,8 @@ function showBlockError(code, detail) {
   if (code === 'admin') text = t('error.admin');
   else if (code === 'empty') text = t('error.empty');
   else if (code === 'busy') text = t('error.busy');
+  else if (code === 'protected') text = t('error.protected');
+  else if (code === 'invalid') text = t('error.invalid');
   else if (code === 'firewall') text = t('error.firewall', { detail: detail || t('error.unknown') });
   if (text && el.blockError.textContent === text && el.blockError.classList.contains('is-visible')) return;
   el.blockError.textContent = text;
@@ -1405,6 +1503,7 @@ function applyBlockState(state) {
   bootState.block = true;
   syncBlockControls();
   renderPicks(true);
+  refreshPickApps();
   if (blockUi.blocked !== wasBlocked) blip(blockUi.blocked ? 'on' : 'off');
   evaluateBoot();
 }
@@ -1473,6 +1572,7 @@ if (el.pickList) {
   el.pickList.addEventListener('click', (event) => {
     const item = event.target.closest('.pick-item');
     if (!item) return;
+    if (item.dataset.protected === '1' || item.disabled) return;
     const exe = item.dataset.exe;
     const name = item.dataset.name;
     if (isSelected(exe)) {
@@ -1589,6 +1689,10 @@ if (el.pickList) {
   setInterval(() => {
     if (blockUi.blocked) renderBlockStatus();
   }, 1000);
+
+  setInterval(() => {
+    if (currentTab === 'stats' && !document.hidden) refreshPickApps(true);
+  }, 8000);
 
   if (api && api.blockGet) {
     api
@@ -2038,6 +2142,7 @@ for (const tab of document.querySelectorAll('.tab')) {
     currentTab = tab.dataset.tab;
     renderQuick();
     if (tab.dataset.tab === 'history') loadHistory();
+    if (tab.dataset.tab === 'stats') refreshPickApps(true);
     renderStats();
   });
 }
@@ -2106,8 +2211,6 @@ function handleTick(snapshot) {
   notePing(snapshot.net && snapshot.net.ping);
   renderLive(snapshot);
   pushStats(snapshot);
-  liveApps = snapshot.apps || [];
-  renderPicks();
   refreshStatus();
   evaluateBoot();
 }
