@@ -12,7 +12,7 @@ Build Date: 2026-12-29
 - Cut and reconnect internet for selected apps with Windows Firewall rules, timed cut, hotkey and proxy handling.
 - Independent Firewall app list separate from Live Traffic; running Chrome and Firefox are listed even behind a local proxy; processes of one executable are merged into one row; sensitive Windows system processes and paths are protected and cannot be cut.
 - History export (CSV/JSON), manual backup and automatic backup before history cleanup.
-- Data validation and recovery: schema checks, `.bak` recovery, corrupt file preservation in `backups/`, NetWatch to NetPulse migration.
+- Data validation and recovery: schema checks, `.bak` recovery and corrupt file preservation in `backups/`.
 - History retention setting (`historyDays`, default 366 days) and history size limit with backup.
 - App icon cache limit and cleanup.
 - NSIS in-app update system with `electron-updater` 6.8.11:

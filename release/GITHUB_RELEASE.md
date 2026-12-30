@@ -36,7 +36,7 @@ Tag: `v1.0.0` · Title: `NetPulse 1.0.0` · Release type: public release (not dr
 - پایش زندهٔ مصرف اینترنت هر برنامه، تاریخچهٔ روزانه، نمودار، خروجی CSV/JSON و پشتیبان‌گیری.
 - قطع/وصل اینترنت برنامه‌ها با قاعده‌های فایروال ویندوز و مدیریت پروکسی.
 - فهرست مستقل برنامه‌های Firewall جدا از Live Traffic، نمایش Chrome و Firefox پشت پروکسی محلی، ادغام پردازش‌های یک فایل اجرایی و محافظت از پردازش‌ها و مسیرهای حساس ویندوز.
-- نگهداری امن داده‌ها: اعتبارسنجی JSON، بازیابی از `.bak`، مهاجرت از NetWatch.
+- نگهداری امن داده‌ها: اعتبارسنجی JSON و بازیابی از `.bak`.
 - سیستم به‌روزرسانی NSIS با بررسی پس‌زمینه، نمایش نسخه و تغییرات، دانلود با انتخاب کاربر، درصد پیشرفت، لغو/تلاش مجدد، تأیید نصب و بررسی SHA-512.
 - نسخهٔ Portable فقط بررسی و اطلاع‌رسانی نسخهٔ جدید.
 
@@ -74,7 +74,7 @@ Windows desktop app for live per-app internet usage monitoring and cut/reconnect
 - Live per-app internet usage, daily history, chart, CSV/JSON export and backup.
 - Cut/reconnect per app with Windows Firewall rules and proxy handling.
 - Independent Firewall app list separate from Live Traffic, Chrome and Firefox detection behind a local proxy, one row per executable, and protection for sensitive Windows processes and paths.
-- Safe data handling: JSON validation, `.bak` recovery, NetWatch migration.
+- Safe data handling: JSON validation and `.bak` recovery.
 - NSIS update system: background check, version and release notes, user-initiated download, progress, cancel/retry, install confirmation and SHA-512 checks.
 - Portable build only checks and announces new versions.
 
