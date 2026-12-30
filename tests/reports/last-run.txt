@@ -38,12 +38,20 @@ PASS merged rows are unique by executable path
 
 10 passed, 0 failed
 --- tests/integration/firewall-guard.test.cjs (exit 0) ---
-NOTE chrome running=true firefox running=true
+NOTE chrome running=true firefox running=false
 PASS tampered block.json is cleaned on load: protected and bad paths are removed
 PASS IPC: protected and invalid selections are rejected and the old selection stays
 PASS IPC: a valid selection is saved and duplicates collapse
 PASS running-process source sees Chrome and Firefox even behind a local proxy
 PASS Firewall UI: one row per exe, protected rows disabled, scope note shown
+
+5 passed, 0 failed
+--- tests/integration/app-behavior.test.cjs (exit 0) ---
+PASS Fresh install: language gate is shown and English choice is saved
+PASS Existing valid language: language gate is not shown again
+PASS Missing/invalid language: language gate is shown and Persian choice is saved
+PASS Same Windows boot: session usage is kept across NetPulse start
+PASS Old Windows boot: previous session usage is not added to the new session
 
 5 passed, 0 failed
 --- tests/integration/update-ui.test.cjs (exit 0) ---

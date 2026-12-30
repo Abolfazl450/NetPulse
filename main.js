@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, Menu, shell, clipboard, globalShortcut, Tra
 const { spawn, execFile, execFileSync } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const updateCore = require('./update-core');
@@ -19,6 +20,9 @@ const MAX_HISTORY_DAYS_SETTING = 3650;
 const MAX_HISTORY_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_HISTORY_READ_BYTES = 32 * 1024 * 1024;
 const MAX_TOTALS_READ_BYTES = 8 * 1024 * 1024;
+const MAX_SESSION_READ_BYTES = 2 * 1024 * 1024;
+const MAX_SESSION_RUNS = 500;
+const BOOT_TIME_TOLERANCE_MS = 10000;
 const MAX_ICONS_READ_BYTES = 8 * 1024 * 1024;
 const MAX_SETTINGS_READ_BYTES = 64 * 1024;
 const MAX_BLOCK_READ_BYTES = 256 * 1024;
@@ -26,7 +30,7 @@ const MAX_JOURNAL_READ_BYTES = 16 * 1024;
 const MAX_ICON_ENTRIES = 300;
 const MAX_ICON_TOTAL_BYTES = 4 * 1024 * 1024;
 const MAX_ICON_URL_BYTES = 256 * 1024;
-const CURRENT_SCHEMAS = { settings: 1, block: 1, history: 2, totals: 2, icons: 1, journal: 1 };
+const CURRENT_SCHEMAS = { settings: 1, block: 1, history: 2, totals: 2, icons: 1, journal: 1, session: 1 };
 /* update check endpoints; the portable build only reads the GitHub release
    page, the NSIS build also verifies the Ed25519-signed latest.yml */
 const UPDATE_API_URL = updateCore.UPDATE_API_URL;
@@ -219,6 +223,7 @@ const DEFAULT_SETTINGS = {
   pingHost: '1.1.1.1',
   theme: 'teal',
   language: 'fa',
+  languageChosen: false,
   autoStart: false,
   startHidden: false,
   pauseHidden: true,
@@ -252,6 +257,7 @@ function saveSettings() {
       pingHost: settings.pingHost,
       theme: settings.theme,
       language: settings.language,
+      languageChosen: Boolean(settings.languageChosen),
       autoStart: settings.autoStart,
       startHidden: settings.startHidden,
       pauseHidden: settings.pauseHidden,
@@ -279,6 +285,7 @@ function settingsPayload() {
     startHidden: settings.startHidden,
     pauseHidden: settings.pauseHidden,
     language: settings.language,
+    languageChosen: Boolean(settings.languageChosen),
     historyDays: settings.historyDays,
     dataWarnings: dataWarningsPayload()
   };
@@ -1462,8 +1469,17 @@ function validateSettingsData(parsed) {
   else if (parsed.pingHost !== undefined) changed = true;
   if (parsed.theme === 'teal' || parsed.theme === 'rose') value.theme = parsed.theme;
   else if (parsed.theme !== undefined) changed = true;
-  if (parsed.language === 'fa' || parsed.language === 'en') value.language = parsed.language;
-  else if (parsed.language !== undefined) changed = true;
+  if (parsed.language === 'fa' || parsed.language === 'en') {
+    value.language = parsed.language;
+    // Existing settings from older versions already have a valid language.
+    // They are treated as chosen; a missing/invalid language needs the first-run prompt.
+    value.languageChosen = parsed.languageChosen !== false;
+    if (parsed.languageChosen !== value.languageChosen) changed = true;
+  } else {
+    value.languageChosen = false;
+    if (parsed.language !== undefined) changed = true;
+    if (parsed.languageChosen !== undefined) changed = true;
+  }
   for (const key of ['autoStart', 'startHidden', 'pauseHidden']) {
     if (typeof parsed[key] === 'boolean') value[key] = parsed[key];
     else if (parsed[key] !== undefined) changed = true;
@@ -1691,6 +1707,63 @@ function validateTotalsData(parsed) {
     if (parsedEntry) mergeAppUsage(apps, parsedEntry.identity, parsedEntry.entry);
   }
   return { ok: true, value: { schema: CURRENT_SCHEMAS.totals, apps }, changed };
+}
+
+function validateSessionData(parsed) {
+  if (!isPlainObject(parsed)) return { ok: false, reason: 'session is not an object' };
+  if (parsed.schema !== undefined && (!Number.isInteger(parsed.schema) || parsed.schema > CURRENT_SCHEMAS.session)) {
+    return { ok: false, reason: 'unsupported session schema' };
+  }
+  if (typeof parsed.bootTimeMs !== 'number' || !Number.isFinite(parsed.bootTimeMs) || parsed.bootTimeMs <= 0) {
+    return { ok: false, reason: 'session boot time is not valid' };
+  }
+  if (!isPlainObject(parsed.apps)) return { ok: false, reason: 'session apps is not an object' };
+  let changed = parsed.schema !== CURRENT_SCHEMAS.session;
+  const mark = () => {
+    changed = true;
+  };
+  const sessionIn = safeNonNegative(parsed.in);
+  const sessionOut = safeNonNegative(parsed.out);
+  if (sessionIn !== parsed.in || sessionOut !== parsed.out) changed = true;
+  const apps = {};
+  for (const key of Object.keys(parsed.apps)) {
+    const parsedEntry = readAppUsageEntry(key, parsed.apps[key], mark);
+    if (parsedEntry) mergeAppUsage(apps, parsedEntry.identity, parsedEntry.entry);
+  }
+  const runs = {};
+  if (isPlainObject(parsed.runs)) {
+    let count = 0;
+    for (const key of Object.keys(parsed.runs)) {
+      if (count >= MAX_SESSION_RUNS || typeof key !== 'string' || key.length > 100 || !/^\d+:[0-9.eE+-]+$/.test(key)) {
+        changed = true;
+        continue;
+      }
+      const raw = parsed.runs[key];
+      if (!isPlainObject(raw)) {
+        changed = true;
+        continue;
+      }
+      const rx = safeNonNegative(raw.rx);
+      const tx = safeNonNegative(raw.tx);
+      if (rx !== raw.rx || tx !== raw.tx) changed = true;
+      runs[key] = { rx, tx };
+      count += 1;
+    }
+  } else if (parsed.runs !== undefined) {
+    changed = true;
+  }
+  return {
+    ok: true,
+    value: {
+      schema: CURRENT_SCHEMAS.session,
+      bootTimeMs: parsed.bootTimeMs,
+      in: sessionIn,
+      out: sessionOut,
+      apps,
+      runs
+    },
+    changed
+  };
 }
 
 function validateIconsData(parsed) {
@@ -2126,6 +2199,105 @@ function saveTotals() {
   }
 }
 
+/* ---------------- Windows boot session usage ---------------- */
+
+/* The live totals belong to the current Windows boot session. Closing and
+   opening NetPulse in the same boot keeps them; a real Windows restart changes
+   the boot time and starts a new session from zero. Daily history stays in
+   history.json and is not deleted. */
+function currentBootTimeMs() {
+  const uptime = Number(os.uptime());
+  if (!Number.isFinite(uptime) || uptime < 0) return 0;
+  return Math.round(Date.now() - uptime * 1000);
+}
+
+let bootSession = { schema: CURRENT_SCHEMAS.session, bootTimeMs: 0, in: 0, out: 0, apps: {}, runs: {} };
+let sessionDirty = false;
+
+function sessionPath() {
+  return path.join(app.getPath('userData'), 'session.json');
+}
+
+function emptySession(bootTimeMs) {
+  return { schema: CURRENT_SCHEMAS.session, bootTimeMs, in: 0, out: 0, apps: {}, runs: {} };
+}
+
+function loadSession() {
+  const currentBoot = currentBootTimeMs();
+  const res = loadValidatedData(sessionPath(), {
+    label: 'session.json',
+    maxBytes: MAX_SESSION_READ_BYTES,
+    validator: validateSessionData
+  });
+  if (res.source === 'invalid' || !res.value) {
+    bootSession = emptySession(currentBoot);
+    sessionDirty = true;
+    return;
+  }
+  const value = res.value;
+  if (currentBoot > 0 && Math.abs(value.bootTimeMs - currentBoot) > BOOT_TIME_TOLERANCE_MS) {
+    logDataEvent('Windows boot changed; session counters start from zero');
+    bootSession = emptySession(currentBoot);
+    sessionDirty = true;
+    return;
+  }
+  bootSession = value;
+  if (!bootSession.bootTimeMs && currentBoot > 0) bootSession.bootTimeMs = currentBoot;
+  if (res.changed) sessionDirty = true;
+}
+
+function saveSession() {
+  if (!sessionDirty) return;
+  try {
+    writeJsonSafe(sessionPath(), bootSession);
+    sessionDirty = false;
+  } catch (err) {
+    console.error('session save failed:', err.message);
+  }
+}
+
+function addByteCounts(a, b) {
+  return Math.min(Number.MAX_SAFE_INTEGER, safeNonNegative(a) + safeNonNegative(b));
+}
+
+function noteSessionUsage(bytesIn, bytesOut, perApp) {
+  const cleanIn = safeNonNegative(bytesIn);
+  const cleanOut = safeNonNegative(bytesOut);
+  bootSession.in = addByteCounts(bootSession.in, cleanIn);
+  bootSession.out = addByteCounts(bootSession.out, cleanOut);
+  for (const item of perApp) {
+    if (!item) continue;
+    const identity = appIdentityKey(item);
+    let entry = bootSession.apps[identity];
+    if (!entry) {
+      entry = bootSession.apps[identity] = {
+        name: item.name || path.win32.basename(item.exe || '') || 'app',
+        exe: item.exe || '',
+        in: 0,
+        out: 0
+      };
+    }
+    if (item.exe && !entry.exe) entry.exe = item.exe;
+    if (item.name) entry.name = item.name;
+    entry.in = addByteCounts(entry.in, item.rx || 0);
+    entry.out = addByteCounts(entry.out, item.tx || 0);
+  }
+  sessionDirty = true;
+}
+
+function pruneSessionRuns() {
+  const keep = new Set();
+  for (const key of apps.keys()) keep.add(key);
+  for (const key of sessions.keys()) keep.add(key);
+  for (const key of Object.keys(bootSession.runs)) {
+    if (!keep.has(key)) delete bootSession.runs[key];
+  }
+  const keys = Object.keys(bootSession.runs);
+  if (keys.length > MAX_SESSION_RUNS) {
+    for (const key of keys.slice(0, keys.length - MAX_SESSION_RUNS)) delete bootSession.runs[key];
+  }
+}
+
 /* ---------------- safe history retention and size cap ---------------- */
 
 function scheduleHistoryMaintenance(delayMs = 1000) {
@@ -2350,24 +2522,34 @@ function handleCollectorLine(line) {
   lastCollectorAt = now;
   if (!collectorFirstTickAt) collectorFirstTickAt = now;
 
+  const netIn = safeNonNegative(msg.net.in);
+  const netOut = safeNonNegative(msg.net.out);
   const seen = new Set();
   const traffic = [];
 
   for (const row of msg.apps || []) {
-    const key = `${row.pid}:${Math.round(row.started || 0)}`;
+    const pid = Number(row.pid);
+    if (!Number.isInteger(pid) || pid <= 0) continue;
+    const started = typeof row.started === 'number' && Number.isFinite(row.started) && row.started >= 0
+      ? row.started
+      : 0;
+    // PID and exact process start time identify one process run. A new process
+    // that reuses an old PID gets a different key and starts from zero.
+    const key = `${pid}:${started}`;
     seen.add(key);
     let entry = apps.get(key);
     if (!entry) {
       // a program that stays open without a connection leaves the list for a
-      // moment: its own usage must not start again when it comes back
-      const kept = sessions.get(key);
+      // moment: its own usage must not start again when it comes back.
+      // session.runs also restores it after NetPulse restarts in the same boot.
+      const kept = sessions.get(key) || bootSession.runs[key];
       entry = {
-        pid: row.pid,
-        name: row.name || `PID ${row.pid}`,
-        exe: row.exe || '',
-        started: row.started || 0,
-        rxTotal: kept ? kept.rx : 0,
-        txTotal: kept ? kept.tx : 0,
+        pid,
+        name: typeof row.name === 'string' && row.name ? row.name : `PID ${pid}`,
+        exe: typeof row.exe === 'string' ? row.exe : '',
+        started,
+        rxTotal: kept ? safeNonNegative(kept.rx) : 0,
+        txTotal: kept ? safeNonNegative(kept.tx) : 0,
         rxRate: 0,
         txRate: 0,
         urxRate: 0,
@@ -2378,18 +2560,24 @@ function handleCollectorLine(line) {
       };
       apps.set(key, entry);
     }
+    const rx = safeNonNegative(row.rx);
+    const tx = safeNonNegative(row.tx);
+    const urx = safeNonNegative(row.urx);
+    const utx = safeNonNegative(row.utx);
     entry.background = Boolean(row.background);
-    entry.rxRate = (row.rx || 0) / dtSeconds;
-    entry.txRate = (row.tx || 0) / dtSeconds;
-    entry.urxRate = (row.urx || 0) / dtSeconds;
-    entry.utxRate = (row.utx || 0) / dtSeconds;
-    const rxBytes = (row.rx || 0) + (row.urx || 0);
-    const txBytes = (row.tx || 0) + (row.utx || 0);
-    entry.rxTotal += rxBytes;
-    entry.txTotal += txBytes;
-    entry.conns = row.conns;
+    entry.rxRate = rx / dtSeconds;
+    entry.txRate = tx / dtSeconds;
+    entry.urxRate = urx / dtSeconds;
+    entry.utxRate = utx / dtSeconds;
+    const rxBytes = rx + urx;
+    const txBytes = tx + utx;
+    entry.rxTotal = addByteCounts(entry.rxTotal, rxBytes);
+    entry.txTotal = addByteCounts(entry.txTotal, txBytes);
+    entry.conns = Number.isFinite(Number(row.conns)) ? Math.max(0, Number(row.conns)) : 0;
     entry.lastSeen = now;
     addTotal(entry, rxBytes, txBytes);
+    bootSession.runs[key] = { rx: entry.rxTotal, tx: entry.txTotal };
+    sessionDirty = true;
     if (rxBytes || txBytes) traffic.push({ name: entry.name, exe: entry.exe, rx: rxBytes, tx: txBytes });
   }
 
@@ -2420,8 +2608,8 @@ function handleCollectorLine(line) {
   }
 
   netRate = {
-    in: (msg.net.in || 0) / dtSeconds,
-    out: (msg.net.out || 0) / dtSeconds,
+    in: netIn / dtSeconds,
+    out: netOut / dtSeconds,
     tcpIn,
     tcpOut,
     udpIn,
@@ -2439,7 +2627,9 @@ function handleCollectorLine(line) {
   }
   if (msg.ping) lastPing = msg.ping;
 
-  noteUsage(msg.net.in || 0, msg.net.out || 0, traffic);
+  noteUsage(netIn, netOut, traffic);
+  noteSessionUsage(netIn, netOut, traffic);
+  pruneSessionRuns();
   broadcast(now);
   updateTrayTip();
   scheduleSave();
@@ -2577,18 +2767,18 @@ function scheduleSave() {
     saveTimer = null;
     saveHistory();
     saveTotals();
+    saveSession();
   }, delay);
 }
 
 function buildSnapshot(now) {
-  const today = history.days[dayKey(new Date())] || emptyDay();
   const list = [];
   for (const entry of apps.values()) {
     const uptime = entry.started ? Math.max(0, now / 1000 - entry.started) : 0;
-    // «مصرف امروز» is this run of the program: it starts at zero when the
-    // program opens. «مصرف کل» is every run of it, and never starts again.
-    const store = totals.apps[totalKey(entry)] || {};
-    const volume = (store.in || 0) + (store.out || 0);
+    // «مصرف امروز» is this run of the program. «مصرف کل» is the total of this
+    // program in the current Windows boot session (kept across NetPulse restarts).
+    const store = bootSession.apps[totalKey(entry)] || {};
+    const volume = safeNonNegative(store.in) + safeNonNegative(store.out);
     list.push({
       pid: entry.pid,
       name: entry.name,
@@ -2619,8 +2809,8 @@ function buildSnapshot(now) {
       tcpOutRate: netRate.tcpOut || 0,
       udpInRate: netRate.udpIn || 0,
       udpOutRate: netRate.udpOut || 0,
-      in: today.in,
-      out: today.out,
+      in: safeNonNegative(bootSession.in),
+      out: safeNonNegative(bootSession.out),
       ping: lastPing,
       link: linkInfo
     },
@@ -3480,7 +3670,8 @@ handleIpc('history:export', async (event, format) => {
         app: 'NetPulse',
         exportedAt: new Date().toISOString(),
         history,
-        totals
+        totals,
+        session: bootSession
       });
     } else {
       const rows = [text.csvHeader];
@@ -3519,7 +3710,8 @@ handleIpc('history:backup', () => {
       app: 'NetPulse',
       createdAt: new Date().toISOString(),
       history,
-      totals
+      totals,
+      session: bootSession
     });
     return { ok: true, path: file };
   } catch (err) {
@@ -3536,10 +3728,12 @@ handleIpc('settings:set', (event, payload = {}) => {
   if (typeof payload.startHidden === 'boolean') settings.startHidden = payload.startHidden;
   if (typeof payload.pauseHidden === 'boolean') settings.pauseHidden = payload.pauseHidden;
   if (payload.language === 'fa' || payload.language === 'en') {
-    if (settings.language !== payload.language) {
-      settings.language = payload.language;
-      applyTrayMenu();
-    }
+    const languageChanged = settings.language !== payload.language;
+    settings.language = payload.language;
+    settings.languageChosen = true;
+    if (languageChanged) applyTrayMenu();
+  } else if (payload.languageChosen === true && (settings.language === 'fa' || settings.language === 'en')) {
+    settings.languageChosen = true;
   }
   if (payload.historyDays !== undefined) {
     const days = Number(payload.historyDays);
@@ -4236,17 +4430,23 @@ handleIpc('app:open-external', (event, url) => {
   return true;
 });
 
-/* «صفر کردن مصرف امروز»: today's counters and the session counters go back to
-   zero; the days already saved and «مصرف کل» stay as they are */
+/* «صفر کردن مصرف امروز»: today's history and the current boot session go
+   back to zero; earlier history days stay as they are */
 handleIpc('today:reset', () => {
   for (const entry of apps.values()) {
     entry.rxTotal = 0;
     entry.txTotal = 0;
   }
   sessions.clear();
+  bootSession.in = 0;
+  bootSession.out = 0;
+  bootSession.apps = {};
+  bootSession.runs = {};
+  sessionDirty = true;
   history.days[dayKey(new Date())] = emptyDay();
   historyDirty = true;
   saveHistory();
+  saveSession();
   updateTrayTip();
   broadcast(Date.now());
   return { ok: true };
@@ -4293,6 +4493,7 @@ async function finalizeQuit() {
   saveBlock();
   saveHistory();
   saveTotals();
+  saveSession();
   if (iconDiskTimer) {
     clearTimeout(iconDiskTimer);
     iconDiskTimer = null;
@@ -4340,6 +4541,7 @@ if (!hasSingleInstanceLock) {
     loadSettings();
     history = loadHistory();
     totals = loadTotals();
+    loadSession();
     ensureDay(dayKey(new Date()));
     loadBlock();
     loadIconDisk();

@@ -135,7 +135,11 @@ const el = {
   collectorNote: document.getElementById('collectorNote'),
   optUnblockClosed: document.getElementById('optUnblockClosed'),
   ruleList: document.getElementById('ruleList'),
-  ruleCount: document.getElementById('ruleCount')
+  ruleCount: document.getElementById('ruleCount'),
+  langGate: document.getElementById('langGate'),
+  langGateFa: document.getElementById('langGateFa'),
+  langGateEn: document.getElementById('langGateEn'),
+  langGateError: document.getElementById('langGateError')
 };
 
 /* ---------------- language ---------------- */
@@ -233,8 +237,16 @@ const appSettings = {
   startHidden: false,
   pauseHidden: true,
   language: 'fa',
+  languageChosen: true,
   dataWarnings: []
 };
+
+function syncLanguageGate() {
+  if (!el.langGate) return;
+  const needChoice = bootState.settings && appSettings.languageChosen === false;
+  el.langGate.hidden = !needChoice;
+  document.body.classList.toggle('lang-gate-open', needChoice);
+}
 
 function renderDataStatus() {
   if (!el.dataStatus) return;
@@ -262,13 +274,17 @@ function renderSettingsUi() {
 
 function applySettingsPayload(payload) {
   if (!payload) {
+    // Without settings the safe path is to ask for the language.
+    appSettings.languageChosen = false;
     bootState.settings = true;
+    syncLanguageGate();
     evaluateBoot();
     return;
   }
   appSettings.autoStart = Boolean(payload.autoStart);
   appSettings.startHidden = Boolean(payload.startHidden);
   appSettings.pauseHidden = payload.pauseHidden !== false;
+  appSettings.languageChosen = payload.languageChosen !== false;
   appSettings.dataWarnings = Array.isArray(payload.dataWarnings) ? payload.dataWarnings.slice(0, 4) : [];
   if (el.appVersion && payload.version) el.appVersion.textContent = String(payload.version);
   if (payload.language === 'fa' || payload.language === 'en') {
@@ -278,6 +294,7 @@ function applySettingsPayload(payload) {
   renderSettingsUi();
   renderDataStatus();
   bootState.settings = true;
+  syncLanguageGate();
   evaluateBoot();
 }
 
@@ -2100,7 +2117,9 @@ if (api && api.settingsGet) {
     .settingsGet()
     .then(applySettingsPayload)
     .catch(() => {
+      appSettings.languageChosen = false;
       bootState.settings = true;
+      syncLanguageGate();
       evaluateBoot();
     });
 } else {
@@ -2120,6 +2139,38 @@ for (const button of document.querySelectorAll('.lang-btn')) {
 }
 
 applyLanguage('fa');
+
+/* First-run language choice. The selection is saved before the gate closes;
+   the next start reads languageChosen=true and never shows it again. */
+async function chooseFirstLanguage(next) {
+  const code = next === 'en' ? 'en' : 'fa';
+  appSettings.language = code;
+  applyLanguage(code);
+  if (el.langGateFa) el.langGateFa.disabled = true;
+  if (el.langGateEn) el.langGateEn.disabled = true;
+  if (el.langGateError) el.langGateError.hidden = true;
+  try {
+    const payload = api && api.settingsSet ? await api.settingsSet({ language: code, languageChosen: true }) : null;
+    if (payload) applySettingsPayload(payload);
+    else {
+      appSettings.languageChosen = true;
+      syncLanguageGate();
+    }
+  } catch (err) {
+    if (el.langGateError) {
+      el.langGateError.textContent = code === 'fa'
+        ? 'ذخیرهٔ زبان انجام نشد. دوباره تلاش کنید.'
+        : 'Could not save the language. Try again.';
+      el.langGateError.hidden = false;
+    }
+  } finally {
+    if (el.langGateFa) el.langGateFa.disabled = false;
+    if (el.langGateEn) el.langGateEn.disabled = false;
+  }
+}
+
+if (el.langGateFa) el.langGateFa.addEventListener('click', () => chooseFirstLanguage('fa'));
+if (el.langGateEn) el.langGateEn.addEventListener('click', () => chooseFirstLanguage('en'));
 
 /* ---------------- wiring ---------------- */
 

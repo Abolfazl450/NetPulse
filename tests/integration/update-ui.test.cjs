@@ -18,6 +18,8 @@ const core = require('../../update-core');
 
 const root = path.join(__dirname, '..', '..');
 const electronPath = require('electron');
+const appVersion = require('../../package.json').version;
+const nextVersion = '1.0.2';
 
 const results = [];
 let failed = 0;
@@ -237,9 +239,9 @@ async function setEnglish(app) {
 
 async function testPortable() {
   const api = {
-    tag_name: 'v1.0.1',
-    html_url: 'https://github.com/Abolfazl450/NetPulse/releases/tag/v1.0.1',
-    body: 'Changes in 1.0.1\n- Fixed a bug'
+    tag_name: `v${nextVersion}`,
+    html_url: `https://github.com/Abolfazl450/NetPulse/releases/tag/v${nextVersion}`,
+    body: 'Changes in 1.0.2\n- Fixed a bug'
   };
   const requests = [];
   const srv = await startServer((req, res) => {
@@ -258,9 +260,9 @@ async function testPortable() {
     await waitAppReady(app);
     await app.waitFor("!document.getElementById('updateModal').hidden", 20000, 'portable background update dialog');
     const snap = await app.evaluate(uiSnapshotExpression());
-    assert.strictEqual(snap.current, '1.0.0');
-    assert.strictEqual(snap.latest, '1.0.1');
-    assert.ok(snap.notes.includes('Changes in 1.0.1'));
+    assert.strictEqual(snap.current, appVersion);
+    assert.strictEqual(snap.latest, nextVersion);
+    assert.ok(snap.notes.includes('Changes in 1.0.2'));
     assert.strictEqual(snap.viewHidden, false, 'view new version button must be visible');
     assert.strictEqual(snap.laterHidden, false, 'later button must be visible');
     assert.strictEqual(snap.downloadHidden, true, 'portable must not show download');
@@ -280,19 +282,19 @@ async function testPortable() {
     await app.waitFor("document.getElementById('updateModal').hidden", 5000, 'later closes dialog');
 
     // Manual check when the app is up to date.
-    api.tag_name = 'v1.0.0';
+    api.tag_name = `v${appVersion}`;
     api.body = '';
     await app.evaluate("document.getElementById('checkUpdateBtn').click(); true");
     await app.waitFor("document.getElementById('updateNote').textContent.includes('up to date')", 10000, 'manual up-to-date note');
     assert.strictEqual(await app.evaluate("document.getElementById('updateModal').hidden"), true);
 
     // Manual check when a newer version is published.
-    api.tag_name = 'v1.0.2';
-    api.body = 'Version 1.0.2 notes';
+    api.tag_name = 'v1.0.3';
+    api.body = 'Version 1.0.3 notes';
     await app.evaluate("document.getElementById('checkUpdateBtn').click(); true");
-    await app.waitFor("!document.getElementById('updateModal').hidden && document.getElementById('updateLatest').textContent === '1.0.2'", 10000, 'manual update dialog');
+    await app.waitFor("!document.getElementById('updateModal').hidden && document.getElementById('updateLatest').textContent === '1.0.3'", 10000, 'manual update dialog');
     const manual = await app.evaluate(uiSnapshotExpression());
-    assert.ok(manual.note.includes('1.0.2'));
+    assert.ok(manual.note.includes('1.0.3'));
     assert.strictEqual(manual.downloadHidden, true);
 
     assert.ok(requests.includes('/releases/latest'));
@@ -334,9 +336,9 @@ function makeSignedManifest(keys, version, installerName, content, notes) {
 async function testInvalidManifest() {
   const keys = makeKeyPair();
   const content = Buffer.alloc(4096, 1);
-  const manifest = makeSignedManifest(keys, '1.0.1', 'NetPulse-Setup-1.0.1.exe', content, 'Test notes');
+  const manifest = makeSignedManifest(keys, nextVersion, `NetPulse-Setup-${nextVersion}.exe`, content, 'Test notes');
   // Tamper with the signed text after signing.
-  const tampered = Buffer.from(manifest.signed.toString('utf8').replace('1.0.1', '9.9.9'), 'utf8');
+  const tampered = Buffer.from(manifest.signed.toString('utf8').replace(nextVersion, '9.9.9'), 'utf8');
   let latestRequests = 0;
   let exeRequests = 0;
   const srv = await startServer((req, res) => {
@@ -394,7 +396,7 @@ async function testInvalidManifest() {
 async function testNsisDownloadCancelRetry() {
   const keys = makeKeyPair();
   const content = crypto.randomBytes(1400 * 1024);
-  const manifest = makeSignedManifest(keys, '1.0.1', 'NetPulse-Setup-1.0.1.exe', content, 'NetPulse 1.0.1\n- Test update note');
+  const manifest = makeSignedManifest(keys, nextVersion, `NetPulse-Setup-${nextVersion}.exe`, content, `NetPulse ${nextVersion}\n- Test update note`);
   let throttle = true;
   let exeRequests = 0;
   let aborted = 0;
@@ -405,7 +407,7 @@ async function testNsisDownloadCancelRetry() {
       res.end(manifest.signed);
       return;
     }
-    if (u.pathname === '/NetPulse-Setup-1.0.1.exe') {
+    if (u.pathname === `/NetPulse-Setup-${nextVersion}.exe`) {
       exeRequests += 1;
       res.writeHead(200, {
         'Content-Type': 'application/octet-stream',
@@ -464,8 +466,8 @@ async function testNsisDownloadCancelRetry() {
     await waitAppReady(app);
     await app.waitFor("!document.getElementById('updateModal').hidden", 20000, 'NSIS background update dialog');
     const available = await app.evaluate(uiSnapshotExpression());
-    assert.strictEqual(available.current, '1.0.0');
-    assert.strictEqual(available.latest, '1.0.1');
+    assert.strictEqual(available.current, appVersion);
+    assert.strictEqual(available.latest, nextVersion);
     assert.ok(available.notes.includes('Test update note'));
     assert.strictEqual(available.downloadHidden, false, 'download button must be visible');
     assert.strictEqual(available.installHidden, true);
@@ -507,7 +509,7 @@ async function testNsisDownloadCancelRetry() {
       'ready after retry'
     );
     assert.strictEqual(readyState.percent, 100);
-    assert.strictEqual(readyState.latest, '1.0.1');
+    assert.strictEqual(readyState.latest, nextVersion);
     await app.waitFor("!document.getElementById('updateInstallBtn').hidden", 8000, 'confirm install button');
     const readyUi = await app.evaluate(uiSnapshotExpression());
     assert.strictEqual(readyUi.installHidden, false);
@@ -529,7 +531,7 @@ async function testNsisDownloadCancelRetry() {
       }
       return '';
     }
-    const downloaded = findFile(cacheDir, 'NetPulse-Setup-1.0.1.exe');
+    const downloaded = findFile(cacheDir, `NetPulse-Setup-${nextVersion}.exe`);
     assert.ok(downloaded, `downloaded installer should be in ${cacheDir}`);
     const downloadedHash = crypto.createHash('sha512').update(fs.readFileSync(downloaded)).digest('base64');
     assert.strictEqual(downloadedHash, manifest.sha512);
@@ -566,12 +568,12 @@ async function testNsisDownloadCancelRetry() {
 async function testManifestSwap() {
   const keys = makeKeyPair();
   const content = Buffer.alloc(8192, 2);
-  const newer = makeSignedManifest(keys, '1.0.2', 'NetPulse-Setup-1.0.2.exe', content, 'Version 1.0.2');
+  const newer = makeSignedManifest(keys, '1.0.3', 'NetPulse-Setup-1.0.3.exe', content, 'Version 1.0.3');
   const olderBody = Buffer.from(
     yaml.dump({
-      version: '1.0.0',
-      files: [{ url: 'NetPulse-Setup-1.0.0.exe', sha512: newer.sha512, size: content.length }],
-      path: 'NetPulse-Setup-1.0.0.exe',
+      version: appVersion,
+      files: [{ url: `NetPulse-Setup-${appVersion}.exe`, sha512: newer.sha512, size: content.length }],
+      path: `NetPulse-Setup-${appVersion}.exe`,
       sha512: newer.sha512,
       releaseDate: new Date().toISOString()
     }),
@@ -587,7 +589,7 @@ async function testManifestSwap() {
       res.writeHead(200, { 'Content-Type': 'text/yaml' });
       if (phase === 'uptodate') {
         // signed manifest for the current version: the background check stops here
-        const current = makeSignedManifest(keys, '1.0.0', 'NetPulse-Setup-1.0.0.exe', content, 'Current');
+        const current = makeSignedManifest(keys, appVersion, `NetPulse-Setup-${appVersion}.exe`, content, 'Current');
         res.end(current.signed);
       } else {
         // our app reads the signed newer manifest, then electron-updater reads a

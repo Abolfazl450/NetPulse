@@ -1,7 +1,7 @@
 {
   "name": "netpulse",
   "productName": "NetPulse",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Live per-app internet usage monitor for Windows",
   "author": "Abolfazl450",

@@ -1,6 +1,17 @@
-# Changelog - NetPulse 1.0.0
+# Changelog - NetPulse 1.0.1
 
-Release date: 2026-12-28
+Release date: 2026-12-30
+
+## Fixed
+
+- System and per-app usage calculation: correct TCP EStats byte counters, stable adapter keys and link-speed sanity validation, valid UDP datagram size check.
+- Windows boot session tracking: live totals are stored per boot and survive NetPulse/collector restarts without resetting or multiplying; a new Windows boot starts from zero while daily history is kept.
+- Per-process identity uses PID and exact process start time; closed processes and reused PIDs do not share counters.
+- First-run language choice (Persian/English) with persistent `languageChosen`; legacy valid settings do not show it again, missing/invalid settings do.
+- UI labels and reset confirmation updated for session/run usage.
+
+## 1.0.0 - 2026-12-28
+
 Build Date: 2026-12-29
 
 ## Added

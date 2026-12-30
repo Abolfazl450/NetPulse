@@ -1,19 +1,17 @@
-# NetPulse 1.0.0
+# NetPulse 1.0.1
 
 ## فارسی
-- پایش زندهٔ مصرف اینترنت هر برنامه در ویندوز.
-- تاریخچهٔ روزانه، خروجی CSV/JSON و پشتیبان‌گیری.
-- قطع و وصل اینترنت برنامه‌های انتخاب‌شده با قاعده‌های فایروال ویندوز.
-- فهرست مستقل برنامه‌های Firewall جدا از Live Traffic؛ نمایش Chrome و Firefox حتی پشت پروکسی محلی؛ ادغام پردازش‌های یک فایل اجرایی در یک ردیف؛ محافظت از پردازش‌ها و مسیرهای حساس ویندوز.
-- نگهداری امن داده‌ها با اعتبارسنجی JSON و پشتیبان‌گیری خودکار.
-- نسخهٔ NSIS: بررسی، دانلود و نصب به‌روزرسانی داخل برنامه با تأیید کاربر و بررسی امضای Ed25519 و SHA-512.
-- نسخهٔ Portable: فقط بررسی نسخهٔ جدید و اطلاع‌رسانی؛ دانلود و نصب به‌صورت دستی از GitHub Releases انجام می‌شود و برنامه چیزی دانلود یا نصب نمی‌کند.
+- اصلاح محاسبهٔ مصرف دانلود و آپلود سیستم و برنامه‌ها.
+- مصرف نمایش‌داده‌شده به نشست فعلی ویندوز تعلق دارد و با Restart واقعی ویندوز از صفر شروع می‌شود.
+- بستن و باز کردن دوبارهٔ NetPulse یا Collector، مصرف نشست فعلی را صفر یا چند برابر نمی‌کند.
+- اصلاح نسبت‌دادن مصرف به پردازش‌ها و جلوگیری از انتقال آمار PID قدیمی به پردازش جدید.
+- افزودن انتخاب زبان (فارسی / English) در اولین اجرای برنامه و ذخیرهٔ انتخاب زبان.
+- ارتقای نسخه به 1.0.1.
 
 ## English
-- Live per-app internet usage monitoring on Windows.
-- Daily history, CSV/JSON export and backup.
-- Cut and reconnect internet for selected apps with Windows Firewall rules.
-- Independent Firewall app list separate from Live Traffic; Chrome and Firefox are listed even behind a local proxy; processes of one executable are merged into one row; sensitive Windows processes and paths are protected.
-- Safe data handling with JSON validation and automatic backup.
-- NSIS build: in-app update check, download and install with user confirmation, Ed25519 manifest signature and SHA-512 verification.
-- Portable build: checks and notifies only; download and install are manual from GitHub Releases, and the app never downloads or installs an update.
+- Fixed system and per-app download/upload usage calculation.
+- The displayed usage belongs to the current Windows session and starts from zero after a real Windows restart.
+- Closing and reopening NetPulse or the collector no longer resets or multiplies current-session usage.
+- Fixed per-process attribution and prevented old PID counters from moving to a new process.
+- Added the first-run language choice (Persian / English) and saved the selection.
+- Version bumped to 1.0.1.

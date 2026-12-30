@@ -24,6 +24,7 @@ The runner writes its report to `tests/reports/last-run.txt`.
 - `unit/update-core.test.js` - Ed25519 manifest verification, SHA-512, safe installer names, version comparison and GitHub release URL checks.
 - `unit/block-guard.test.js` - firewall app guard: valid executable paths, protection of Windows processes (System, svchost.exe, lsass.exe, services.exe, csrss.exe, winlogon.exe, smss.exe, ...) and files in Windows\System32/SysWOW64, selection cleanup, duplicate collapse and process merging.
 - `integration/firewall-guard.test.cjs` - starts the real Electron app with a temporary user data folder and tests the Firewall app list with the active local proxy: process source lists Chrome and Firefox with one row per exe, protected rows are disabled and show a reason, tampered `block.json` and forged `blockSet` requests with protected or invalid paths are rejected, and valid selection stays saved. It never calls Cut/Reconnect, so it changes no firewall rule or proxy setting.
+- `integration/app-behavior.test.cjs` - first-run language gate with fresh, legacy-valid and invalid settings; Windows boot session loading, same-boot keep and old-boot reset.
 - `integration/update-ui.test.cjs` - starts the real Electron app with a temporary `--user-data-dir` and `LOCALAPPDATA`, `--no-proxy-server` and a local HTTP server. Tests:
   - portable: startup notice, selected language, Later, manual check, no download request;
   - NSIS: modified signed manifest is rejected before download;

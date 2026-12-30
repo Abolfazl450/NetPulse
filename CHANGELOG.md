@@ -2,6 +2,20 @@
 
 All notable changes to NetPulse are listed here.
 
+## [1.0.1] - 2026-12-30
+
+### Fixed
+
+- Correct system download/upload deltas and reject impossible adapter counter jumps and malformed UDP sizes.
+- Correct TCP EStats counters (download bytes instead of segment count) and include the process start time in connection and process identity keys.
+- Track live usage per Windows boot session in `session.json`: it survives NetPulse and collector restarts within the same boot and resets after a real Windows restart. Daily history is kept.
+- Added a reliable first-run language choice (Persian/English); existing installs with a valid language keep their setting, while missing or invalid settings show the choice.
+- Updated UI labels for current-session and current-run usage and the reset confirmation.
+
+### Changed
+
+- Version bumped to 1.0.1.
+
 ## [1.0.0] - 2026-12-28
 
 Build Date: 2026-12-29

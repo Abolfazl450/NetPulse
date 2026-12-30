@@ -226,11 +226,13 @@ class IfaceCounters:
         self.free_table.argtypes = [c_void_p]
         self.free_table.restype = None
         self.prev = {}
+        self.speeds = {}
+        self.last_sample_at = 0.0
         self.link = {"kind": "none", "in": 0, "out": 0}
 
     def _rows(self):
-        """(index, names, type, tunnel type, flags, bytes in, bytes out, status,
-        receive bits/s, transmit bits/s) per row."""
+        """(luid, index, names, type, tunnel type, flags, bytes in, bytes out,
+        status, receive bits/s, transmit bits/s) per row."""
         table = POINTER(MIB_IF_TABLE2)()
         if self.get_table(byref(table)) != NO_ERROR or not table:
             return []
@@ -238,7 +240,8 @@ class IfaceCounters:
             count = int(table.contents.NumEntries)
             start = ctypes.addressof(table.contents) + TABLE_ROWS_OFFSET
             rows = ctypes.cast(start, POINTER(MIB_IF_ROW2 * count)).contents
-            return [(row.InterfaceIndex, row.Alias + " " + row.Description,
+            return [(int(row.InterfaceLuid), row.InterfaceIndex,
+                     row.Alias + " " + row.Description,
                      int(row.Type), int(row.TunnelType),
                      int(row.InterfaceAndOperStatusFlags),
                      int(row.InOctets), int(row.OutOctets),
@@ -251,7 +254,7 @@ class IfaceCounters:
         found = {}
         best = None
         fallback = None
-        for (index, names, if_type, tunnel, flags, in_oct, out_oct,
+        for (luid, index, names, if_type, tunnel, flags, in_oct, out_oct,
              oper, rx_speed, tx_speed) in self._rows():
             if flags & IF_FLAG_FILTER:
                 continue  # a filter copy of an adapter that is counted already
@@ -259,7 +262,10 @@ class IfaceCounters:
                 continue  # a VPN, a loopback or another virtual adapter
             if IF_IGNORE.search(names):
                 continue
-            found[index] = (in_oct, out_oct)
+            # A stable adapter id (LUID) is the key: interface indexes can be
+            # reused when an adapter is removed and another one appears.
+            found[luid] = (in_oct, out_oct)
+            self.speeds[luid] = max(0, int(rx_speed), int(tx_speed))
             if oper == IF_OPER_STATUS_UP:
                 info = (rx_speed, tx_speed, if_type)
                 if if_type in (IF_TYPE_ETHERNET, IF_TYPE_WIFI):
@@ -270,6 +276,7 @@ class IfaceCounters:
                         best = info
                 elif fallback is None:
                     fallback = info
+        self.speeds = {key: value for key, value in self.speeds.items() if key in found}
         pick = best or fallback
         if pick:
             if pick[2] == IF_TYPE_WIFI:
@@ -285,16 +292,31 @@ class IfaceCounters:
 
     def sample(self):
         """(bytes in, bytes out, total in, total out) since the last sample."""
+        now = time.monotonic()
         rows = self.rows()
         d_in = 0
         d_out = 0
-        for index, (cur_in, cur_out) in rows.items():
-            old = self.prev.get(index)
-            if old is None:
-                continue  # an adapter that just appeared: its past is not ours
-            d_in += max(0, cur_in - old[0])
-            d_out += max(0, cur_out - old[1])
+        elapsed = now - self.last_sample_at if self.last_sample_at else 0.0
+        if elapsed > 0:
+            # A real adapter cannot move more bytes than its link speed in this
+            # interval. A larger jump is a counter reset or a broken row: use
+            # it as the new baseline and add nothing for that adapter.
+            for luid, (cur_in, cur_out) in rows.items():
+                old = self.prev.get(luid)
+                if old is None:
+                    continue  # an adapter that just appeared: its past is not ours
+                link_bps = self.speeds.get(luid) or 100_000_000_000
+                max_bytes = (link_bps / 8.0) * elapsed * 4.0 + 65536.0
+                if cur_in >= old[0]:
+                    delta = cur_in - old[0]
+                    if delta <= max_bytes:
+                        d_in += delta
+                if cur_out >= old[1]:
+                    delta = cur_out - old[1]
+                    if delta <= max_bytes:
+                        d_out += delta
         self.prev = rows
+        self.last_sample_at = now
         return (d_in, d_out,
                 sum(v[0] for v in rows.values()), sum(v[1] for v in rows.values()))
 
@@ -511,7 +533,10 @@ class UdpEtw:
                 return
             data = ctypes.string_at(rec.UserData, length)
             pid, size = struct.unpack_from("<II", data, 0)
-            if pid in (0, 4) or not size:
+            # A UDP datagram is at most 65535 bytes (including the UDP header).
+            # A larger value is a malformed event and would look like gigabytes
+            # of traffic per packet.
+            if pid in (0, 4) or not size or size > 65535:
                 return
             send = eid in (42, 58)
             if eid in (58, 59):
@@ -812,8 +837,10 @@ class Collector:
         rc = getter(byref(mib), TCP_ESTATS_TYPE_DATA, None, 0, 0, None, 0, 0, rod, 0, ROD_SIZE)
         if rc != NO_ERROR:
             return None
-        rx = c_ulonglong.from_buffer(rod, 16).value  # DataBytesIn
-        tx = c_ulonglong.from_buffer(rod, 0).value   # DataBytesOut
+        # TCP_ESTATS_DATA_ROD_v0: DataBytesOut at 0, DataBytesIn at 8.
+        # Offset 16 is DataSegsOut (a segment count), not bytes.
+        tx = c_ulonglong.from_buffer(rod, 0).value
+        rx = c_ulonglong.from_buffer(rod, 8).value
         return rx, tx
 
     def proc_info(self, pid):
@@ -855,24 +882,28 @@ class Collector:
                         continue
                 elif (row.dwRemoteAddr & 0xFF) == 127 or row.dwRemoteAddr == 0:
                     continue
+                # The process start time is part of the connection key. When
+                # Windows reuses a PID, the new process never inherits the old
+                # connection counters.
+                started = self.proc_info(pid)["started"]
                 if is_v6:
-                    key = ("6", pid, bytes(row.ucLocalAddr), row.dwLocalPort,
+                    key = ("6", pid, started, bytes(row.ucLocalAddr), row.dwLocalPort,
                            bytes(row.ucRemoteAddr), row.dwRemotePort)
                     mib = MIB_TCP6ROW(row.ucLocalAddr, row.dwLocalScopeId, row.dwLocalPort,
                                       row.ucRemoteAddr, row.dwRemoteScopeId, row.dwRemotePort)
                     stats = self.conn_stats(mib, self.set_stats6, self.get_stats6)
                 else:
-                    key = ("4", pid, row.dwLocalAddr, row.dwLocalPort,
+                    key = ("4", pid, started, row.dwLocalAddr, row.dwLocalPort,
                            row.dwRemoteAddr, row.dwRemotePort)
                     mib = MIB_TCPROW(row.dwState, row.dwLocalAddr, row.dwLocalPort,
                                      row.dwRemoteAddr, row.dwRemotePort)
                     stats = self.conn_stats(mib, self.set_stats, self.get_stats)
                 if stats is None:
                     continue
-                found[key] = (pid, stats[0], stats[1])
+                found[key] = (pid, started, stats[0], stats[1])
 
         apps = {}
-        for key, (pid, rx, tx) in found.items():
+        for key, (pid, started, rx, tx) in found.items():
             # A connection we see for the first time gets a baseline only: bytes
             # that moved before we started watching are not ours to report.
             if key in self.prev:
@@ -882,22 +913,25 @@ class Collector:
             else:
                 d_rx = 0
                 d_tx = 0
-            item = apps.setdefault(pid, {"rx": 0, "tx": 0, "urx": 0, "utx": 0,
-                                         "rxTotal": 0, "txTotal": 0, "conns": 0})
+            app_key = (pid, started)
+            item = apps.setdefault(app_key, {"rx": 0, "tx": 0, "urx": 0, "utx": 0,
+                                             "rxTotal": 0, "txTotal": 0, "conns": 0})
             item["rx"] += d_rx
             item["tx"] += d_tx
-            item["rxTotal"] += rx
-            item["txTotal"] += tx
+            item["rxTotal"] += d_rx
+            item["txTotal"] += d_tx
             item["conns"] += 1
-        self.prev = {key: (val[1], val[2]) for key, val in found.items()}
+        self.prev = {key: (val[2], val[3]) for key, val in found.items()}
 
         # UDP datagrams from the ETW session, added to the same programs
         if self.udp.ok:
             for pid, (urx, utx) in self.udp.take().items():
                 if pid in (0, 4):
                     continue
-                item = apps.setdefault(pid, {"rx": 0, "tx": 0, "urx": 0, "utx": 0,
-                                             "rxTotal": 0, "txTotal": 0, "conns": 0})
+                started = self.proc_info(pid)["started"]
+                app_key = (pid, started)
+                item = apps.setdefault(app_key, {"rx": 0, "tx": 0, "urx": 0, "utx": 0,
+                                                 "rxTotal": 0, "txTotal": 0, "conns": 0})
                 item["urx"] += urx
                 item["utx"] += utx
                 item["rxTotal"] += urx
@@ -905,7 +939,7 @@ class Collector:
         else:
             self.udp.take()  # keep nothing stale if the session ended
 
-        live_pids = set(apps)
+        live_pids = {pid for pid, _started in apps}
         for pid in list(self.proc_cache):
             if pid not in live_pids and psutil is not None and not psutil.pid_exists(pid):
                 self.proc_cache.pop(pid, None)
@@ -924,13 +958,17 @@ class Collector:
         ping = {"host": self.ping_host, "ms": ping_ms, "jitter": round(jitter, 1), "at": ping_seen} if ping_seen else None
 
         app_rows = []
-        for pid, item in apps.items():
+        for (pid, started), item in apps.items():
             info = self.proc_info(pid)
+            # The cached metadata can change if the PID was reused; the row
+            # carries the start time of the process it belongs to.
+            if info["started"] != started:
+                continue
             app_rows.append({
                 "pid": pid,
                 "name": info["name"],
                 "exe": info["exe"],
-                "started": info["started"],
+                "started": started,
                 "rx": item["rx"],
                 "tx": item["tx"],
                 "urx": item["urx"],

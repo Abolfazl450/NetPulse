@@ -1,23 +1,23 @@
 {
-  "version": "1.0.0",
-  "generatedAt": "2026-12-29T22:33:41.684Z",
+  "version": "1.0.1",
+  "generatedAt": "2026-12-30T23:07:23.391Z",
   "signingKeySource": "secrets/update-signing-key.pem",
-  "manifestSignature": "6Z2YqHXs3ciSQ48Fgpkd3XYZAQKPbxXubhL5GfUgn6AR4Jszahz0gKykPtswW7S4AYTGbQDNm9l7CRJjpOu/BA==",
-  "sha512Base64": "+bmkqnslCY/oNJMSY/ntyFypYj5Cmpr4+362sFZmd0Tm3+xScmLvHcOtoiEQwVgQeoMOgEUGpCv+KTmrlclbrg==",
-  "setupName": "NetPulse-Setup-1.0.0.exe",
-  "portableName": "NetPulse-1.0.0-portable.exe",
-  "portableSize": 121642974,
-  "portableSha256": "c6d99629410923f0ac2c1a3ce142c6a45f8fb63f295b78c6a0d111d1301ce6f7",
+  "manifestSignature": "4dfNOJ9GrcduKEgsEN830S7+7MnNsGcRqAczJGJfZhm0UxWgUlYHNYMWw+JMNU71Rs9bo31Q62ilxi1uf9FKDg==",
+  "sha512Base64": "8uzQL43c5j955+P/vGsRBCUua8r0i3EbwSHUIFbBi82Sn+biCvcNRVFz1380FhGparGZm6553m0DuSF7jbFFCQ==",
+  "setupName": "NetPulse-Setup-1.0.1.exe",
+  "portableName": "NetPulse-1.0.1-portable.exe",
+  "portableSize": 121643973,
+  "portableSha256": "f2abe3394be384b8b8bda7bf6c7dadb25da315c283412cce8042de6a08612f4c",
   "portableSignature": {
     "status": "NotSigned",
-    "statusMessage": "The file E:\\app\\dist\\portable\\NetPulse-1.0.0-portable.exe is not digitally signed. You cannot run this script on the current system. For more information about running scripts and setting execution policy, see about_Execution_Policies at https:/go.microsoft.com/fwlink/?LinkID=135170",
+    "statusMessage": "The file E:\\app\\dist\\portable\\NetPulse-1.0.1-portable.exe is not digitally signed. You cannot run this script on the current system. For more information about running scripts and setting execution policy, see about_Execution_Policies at https:/go.microsoft.com/fwlink/?LinkID=135170",
     "signer": ""
   },
-  "setupSize": 135245143,
-  "setupSha256": "820d70de013161f6eba881792ef2878feb8ceffe4ac4b4d165a5cfbea08667ec",
+  "setupSize": 135247540,
+  "setupSha256": "0e780b675c9b77b606d2151496c5f43be12bb96a014d5323a4c8d074123a08fb",
   "setupSignature": {
     "status": "NotSigned",
-    "statusMessage": "The file E:\\app\\dist\\setup\\NetPulse-Setup-1.0.0.exe is not digitally signed. You cannot run this script on the current system. For more information about running scripts and setting execution policy, see about_Execution_Policies at https:/go.microsoft.com/fwlink/?LinkID=135170",
+    "statusMessage": "The file E:\\app\\dist\\setup\\NetPulse-Setup-1.0.1.exe is not digitally signed. You cannot run this script on the current system. For more information about running scripts and setting execution policy, see about_Execution_Policies at https:/go.microsoft.com/fwlink/?LinkID=135170",
     "signer": ""
   },
   "manifestVerified": true

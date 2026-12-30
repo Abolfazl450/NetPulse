@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Product | NetPulse |
-| Version | 1.0.0 |
-| Build date (UTC) | 2026-12-29 |
+| Version | 1.0.1 |
+| Build date (UTC) | 2026-12-30 |
 | Electron | 45.7.0 |
 | electron-builder | 26.18.0 |
 | electron-updater | 6.8.11 |
